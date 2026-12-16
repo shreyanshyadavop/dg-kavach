@@ -1,0 +1,1786 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<link rel="icon" href="data:,">
+<title>DG Kavach — Live Scam Call Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef1f6; --surface:#ffffff; --surface2:#f4f6fb; --ink:#14213d; --muted:#5a6a86;
+    --line:#d9e0ee; --navy:#14213d; --navy2:#1e3260; --saffron:#f59e0b; --saffron-ink:#92400e;
+    --red:#dc2626; --red-bg:#fef2f2; --orange:#ea580c; --orange-bg:#fff7ed;
+    --amber:#d97706; --amber-bg:#fffbeb; --green:#15803d; --green-bg:#f0fdf4;
+    --chip:#e8edf7; --mark:#fde68a; --shadow:0 10px 30px rgba(20,33,61,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1220; --surface:#131e33; --surface2:#0f1930; --ink:#e8edf7; --muted:#9fb0cc;
+      --line:#263453; --navy:#0f1930; --navy2:#1a2a4d; --saffron:#fbbf24; --saffron-ink:#fcd34d;
+      --red:#f87171; --red-bg:#2a1418; --orange:#fb923c; --orange-bg:#2a1a10;
+      --amber:#fbbf24; --amber-bg:#2a2110; --green:#4ade80; --green-bg:#0f2417;
+      --chip:#1c2a47; --mark:#7c5a10; --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Public Sans",system-ui,-apple-system,sans-serif;
+    font-size:17px; line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  h1,h2,h3,.display{font-family:"Baloo 2","Public Sans",sans-serif;line-height:1.22;margin:0}
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  a{color:inherit}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+
+  /* ---------- Hero ---------- */
+  .hero{background:linear-gradient(150deg,var(--navy) 55%,var(--navy2));color:#eef2fb;padding:34px 0 44px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-90px;top:-90px;width:340px;height:340px;border-radius:50%;
+    border:2px solid rgba(245,158,11,.35);box-shadow:0 0 0 34px rgba(245,158,11,.07),0 0 0 78px rgba(245,158,11,.05)}
+  .hero-grid{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;position:relative;z-index:1}
+  .shield{width:96px;height:110px;flex:none}
+  .hero h1{font-size:clamp(2.3rem,7vw,3.6rem);font-weight:800;letter-spacing:.01em}
+  .hero h1 .accent{color:var(--saffron)}
+  .hero .tagline{font-size:clamp(1.05rem,3.4vw,1.3rem);color:#c7d3ec;margin:8px 0 0;max-width:660px}
+  .hero-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .hero-chips span{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);
+    padding:6px 14px;border-radius:999px;font-size:.92rem;font-weight:600}
+  .hero-chips b{color:var(--saffron)}
+  @media (max-width:560px){.hero-grid{grid-template-columns:1fr}.shield{width:72px;height:82px}}
+
+  section{padding:38px 0 6px}
+  .sec-head{margin-bottom:18px}
+  .sec-head h2{font-size:clamp(1.55rem,4.6vw,2.1rem);font-weight:700}
+  .sec-head p{color:var(--muted);margin:6px 0 0;max-width:720px}
+
+  /* ---------- Cards / shared ---------- */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px}
+  .card h2{font-size:1.5rem}
+  .card .sub{color:var(--muted);margin:4px 0 16px;font-size:.98rem}
+  .btn-primary{background:var(--navy);color:#fff;border:none;border-radius:12px;padding:12px 26px;
+    font-size:1.05rem;font-weight:700}
+  @media (prefers-color-scheme: dark){.btn-primary{background:var(--saffron);color:#1a1205}}
+  .btn-ghost{background:transparent;color:var(--ink);border:2px solid var(--line);border-radius:12px;
+    padding:10px 20px;font-size:1rem;font-weight:600}
+  .band-safe{color:var(--green)} .band-caution{color:var(--amber)}
+  .band-suspect{color:var(--orange)} .band-danger{color:var(--red)}
+
+  /* ---------- Live call monitor ---------- */
+  .live-card{margin-top:-28px;position:relative;z-index:2;border:2px solid var(--saffron)}
+  .live-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  .live-status{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem;
+    background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+  .live-status .dot{width:11px;height:11px;border-radius:50%;background:var(--muted);flex:none}
+  .live-status.on{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+  .live-status.on .dot{background:var(--red);animation:blink 1.1s ease-in-out infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  .live-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:4px 0 18px}
+  .live-step{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.95rem}
+  .live-step b{display:block;font-family:"Baloo 2",sans-serif;font-size:1.02rem}
+  .live-step span{color:var(--muted)}
+  .live-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn-live{background:var(--red);color:#fff;border:none;border-radius:14px;padding:15px 30px;
+    font-size:1.12rem;font-weight:800;display:inline-flex;gap:10px;align-items:center}
+  .btn-live.listening{animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+  .lang-select{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--muted);font-size:.95rem}
+  .lang-select select{font-family:inherit;font-size:1rem;font-weight:600;color:var(--ink);
+    background:var(--surface2);border:2px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px}
+  .live-note{font-size:.92rem;color:var(--muted);margin-top:10px;min-height:1.4em}
+
+  .live-alert{display:none;margin-top:16px;border-radius:14px;padding:16px 18px;border:2px solid var(--red);
+    background:var(--red-bg);color:var(--ink)}
+  .live-alert.show{display:block}
+  .live-alert.suspect{border-color:var(--orange);background:var(--orange-bg)}
+  .live-alert h3{font-size:1.3rem}
+  .live-alert p{margin:4px 0 0}
+  .live-alert.danger-flash{animation:flash 1s ease-in-out 6}
+  @keyframes flash{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}50%{box-shadow:0 0 0 6px rgba(220,38,38,.45)}}
+  @media (prefers-reduced-motion: reduce){
+    .btn-live.listening,.live-status.on .dot,.live-alert.danger-flash{animation:none}
+    html{scroll-behavior:auto}
+  }
+
+  .live-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+  @media (max-width:720px){.live-grid{grid-template-columns:1fr}}
+  .live-panel{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .live-panel h3{font-size:1.05rem;margin-bottom:10px}
+  .live-transcript{min-height:120px;max-height:220px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;
+    font-size:1.02rem;line-height:1.6}
+  .live-transcript .interim{color:var(--muted)}
+  .live-transcript .placeholder{color:var(--muted)}
+  .meter-row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .meter-score{font-family:"Baloo 2",sans-serif;font-size:2.6rem;font-weight:800;line-height:1}
+  .meter-verdict{font-family:"Baloo 2",sans-serif;font-size:1.2rem;font-weight:700}
+  .meter{height:16px;border-radius:999px;background:var(--chip);overflow:hidden;margin:12px 0 6px}
+  .meter-fill{height:100%;width:0%;border-radius:999px;background:var(--green);transition:width .45s ease,background .45s ease}
+  .meter-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem;font-weight:600}
+  .live-signals{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+  .live-signals li{display:flex;gap:10px;align-items:flex-start;background:var(--surface);
+    border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:.95rem}
+  .live-signals .dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:8px;background:var(--orange)}
+  .live-signals .none{color:var(--muted);background:transparent;border-style:dashed}
+
+  .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 4px}
+  .stage{border:2px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center;background:var(--surface2);opacity:.55}
+  .stage .n{width:34px;height:34px;border-radius:50%;background:var(--chip);color:var(--muted);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-weight:800;font-family:"Baloo 2",sans-serif}
+  .stage b{display:block;font-size:.98rem;line-height:1.35}
+  .stage small{color:var(--muted);font-size:.82rem;line-height:1.4;display:block}
+  .stage.hit{opacity:1;border-color:var(--orange);background:var(--orange-bg)}
+  .stage.hit .n{background:var(--orange);color:#fff}
+  .stage.current{opacity:1;border-color:var(--red);background:var(--red-bg)}
+  .stage.current .n{background:var(--red);color:#fff}
+  @media (max-width:640px){.stages{grid-template-columns:repeat(2,1fr)}}
+
+  /* ---------- Manual checker ---------- */
+  .samples{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .samples span{align-self:center;font-weight:600;color:var(--muted);font-size:.95rem}
+  .chip-btn{background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:999px;
+    padding:8px 16px;font-size:.95rem;font-weight:600;min-height:40px}
+  .chip-btn:active{transform:scale(.97)}
+  textarea{width:100%;min-height:128px;resize:vertical;border:2px solid var(--line);border-radius:14px;
+    background:var(--surface2);color:var(--ink);font-family:inherit;font-size:1.05rem;line-height:1.6;padding:14px}
+  textarea:focus{outline:none;border-color:var(--saffron)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+
+  .result{margin-top:20px;border-top:2px dashed var(--line);padding-top:20px;display:none}
+  .result.show{display:block}
+  .verdict{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .score-ring{position:relative;width:118px;height:118px;flex:none}
+  .score-ring svg{transform:rotate(-90deg)}
+  .score-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .score-num b{font-family:"Baloo 2",sans-serif;font-size:2.1rem;line-height:1}
+  .score-num small{color:var(--muted);font-size:.78rem;font-weight:600}
+  .verdict-text{flex:1;min-width:230px}
+  .verdict-text h3{font-size:1.5rem}
+  .verdict-text p{margin:4px 0 0;color:var(--muted)}
+
+  .signals{margin-top:16px}
+  .signals h3{font-size:1.12rem;margin-bottom:8px}
+  .signals ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .signals li{display:flex;gap:10px;align-items:flex-start;background:var(--surface2);
+    border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .signals .dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:9px;background:var(--orange)}
+  .signals li b{font-weight:700}
+  .signals li span{color:var(--muted)}
+  .highlighted{margin-top:16px;background:var(--surface2);border:1px solid var(--line);
+    border-radius:12px;padding:14px 16px;white-space:pre-wrap;word-break:break-word}
+  .highlighted mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 3px;font-weight:600}
+  .advice{margin-top:16px;border-radius:14px;padding:16px 18px;border:2px solid}
+  .advice h3{font-size:1.15rem;margin-bottom:6px}
+  .advice ul{margin:0;padding-left:20px}
+  .advice.safe{background:var(--green-bg);border-color:var(--green)}
+  .advice.caution{background:var(--amber-bg);border-color:var(--amber)}
+  .advice.suspect{background:var(--orange-bg);border-color:var(--orange)}
+  .advice.danger{background:var(--red-bg);border-color:var(--red)}
+
+  /* ---------- Meaning ---------- */
+  .meaning-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+  .meaning{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .meaning .en{font-family:"Baloo 2",sans-serif;font-weight:700;font-size:1.08rem;color:var(--saffron-ink)}
+  .meaning h3{font-size:1.22rem;margin:2px 0 6px}
+  .meaning p{margin:0;color:var(--muted);font-size:.97rem}
+
+  /* ---------- Stages explained ---------- */
+  .stage-rows{display:grid;gap:12px}
+  .stage-row{display:grid;grid-template-columns:auto 1fr;gap:16px;background:var(--surface);
+    border:1px solid var(--line);border-radius:16px;padding:18px;align-items:start}
+  .stage-row .n{width:46px;height:46px;border-radius:50%;background:var(--navy);color:var(--saffron);
+    display:flex;align-items:center;justify-content:center;font-family:"Baloo 2",sans-serif;
+    font-size:1.3rem;font-weight:800;flex:none}
+  @media (prefers-color-scheme: dark){.stage-row .n{background:var(--chip)}}
+  .stage-row h3{font-size:1.25rem}
+  .stage-row p{margin:4px 0 8px;color:var(--muted)}
+  .stage-row .eg{font-size:.95rem;background:var(--surface2);border:1px dashed var(--line);
+    border-radius:10px;padding:8px 12px}
+  .stage-row .eg b{color:var(--red)}
+
+  /* ---------- Android ---------- */
+  .android{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px}
+  .truth{background:var(--amber-bg);border:2px solid var(--amber);border-radius:14px;padding:16px 18px;margin-bottom:20px}
+  .truth b{font-family:"Baloo 2",sans-serif;font-size:1.12rem}
+  .truth p{margin:4px 0 0}
+  .paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:24px}
+  .path{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .path h3{font-size:1.12rem;margin-bottom:4px}
+  .path p{margin:0;color:var(--muted);font-size:.96rem}
+  .path .tag{display:inline-block;background:var(--green-bg);color:var(--green);font-weight:700;
+    font-size:.8rem;border-radius:999px;padding:2px 10px;margin-bottom:8px}
+  .pipeline{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+  .pipe{flex:1 1 150px;background:var(--navy);color:#eef2fb;border-radius:14px;padding:14px;text-align:center}
+  .pipe b{display:block;font-family:"Baloo 2",sans-serif;font-size:1.02rem;color:var(--saffron)}
+  .pipe span{font-size:.88rem;color:#c7d3ec;line-height:1.45;display:block;margin-top:2px}
+  .pipe-arrow{align-self:center;font-size:1.4rem;color:var(--muted);font-weight:800}
+  @media (max-width:640px){.pipe-arrow{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+  /* ---------- Emergency ---------- */
+  .emergency{background:linear-gradient(150deg,#7f1d1d,#991b1b);color:#fff;border-radius:20px;
+    padding:26px;margin:38px 0 10px}
+  .emergency h2{font-size:1.6rem}
+  .emergency p{color:#fecaca;margin:6px 0 18px;max-width:680px}
+  .emg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .emg{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:16px}
+  .emg .big{font-family:"Baloo 2",sans-serif;font-size:2rem;font-weight:800;line-height:1.1}
+  .emg a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:#fde68a;text-decoration:underline}
+  .emg span{display:block;color:#fecaca;font-size:.94rem}
+  footer{padding:26px 0 40px;color:var(--muted);font-size:.93rem;text-align:center}
+
+  /* ---------- Authentication gate ---------- */
+  body.locked{overflow:hidden}
+  body.privacy-blur .hero,body.privacy-blur .wrap,body.privacy-blur #accountBar{filter:blur(14px)}
+  #authGate{position:fixed;inset:0;z-index:100;overflow-y:auto;background:linear-gradient(155deg,#0d1830 55%,#1e3260);color:#eef2fb;padding:28px 16px}
+  #authGate[hidden]{display:none}
+  .auth-shell{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center;min-height:calc(100dvh - 56px)}
+  .auth-brand .shield{width:76px;height:88px}
+  .auth-brand h1{font-size:clamp(2.2rem,6vw,3.2rem);font-weight:800;margin-top:14px}
+  .auth-brand h1 .accent{color:#f59e0b}
+  .auth-brand>p{color:#c7d3ec;font-size:1.08rem;max-width:460px;margin:8px 0 20px}
+  .auth-points{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:12px}
+  .auth-points li{display:flex;gap:12px;align-items:flex-start;color:#dbe5f7}
+  .auth-points .tick{flex:none;width:26px;height:26px;border-radius:50%;background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.55);color:#fbbf24;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;margin-top:2px}
+  .auth-points b{color:#fff}
+  .auth-emg{background:rgba(220,38,38,.16);border:1px solid rgba(248,113,113,.55);border-radius:14px;padding:14px 16px;max-width:460px}
+  .auth-emg b{font-family:"Baloo 2",sans-serif;font-size:1.08rem}
+  .auth-emg p{margin:2px 0 0;color:#fecaca;font-size:.95rem}
+  .auth-emg a{color:#fde68a;font-weight:800}
+  .auth-panel{background:var(--surface);color:var(--ink);border-radius:22px;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+  .auth-panel h2{font-size:1.65rem}
+  .auth-panel .sub{color:var(--muted);margin:4px 0 18px;font-size:.97rem}
+  .auth-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:20px}
+  .auth-tabs button{border:none;background:transparent;color:var(--muted);font-weight:700;font-size:1rem;border-radius:9px;padding:10px}
+  .auth-tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(20,33,61,.14)}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-weight:700;margin-bottom:6px;font-size:.97rem}
+  .field input{width:100%;min-height:50px;border:2px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);font-family:inherit;font-size:1.02rem;padding:11px 14px}
+  .field input:focus{outline:none;border-color:var(--saffron)}
+  .field input[aria-invalid="true"]{border-color:var(--red)}
+  .pass-wrap{position:relative}
+  .pass-wrap input{padding-right:74px}
+  .show-pass{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--saffron-ink);font-weight:700;font-size:.9rem;padding:8px 10px;min-height:40px}
+  .field .hint{color:var(--muted);font-size:.88rem;margin-top:5px}
+  .caps-warn{color:var(--amber);font-size:.88rem;font-weight:600;margin-top:5px;display:none}
+  .caps-warn.show{display:block}
+  .strength{height:8px;border-radius:999px;background:var(--chip);overflow:hidden;margin:8px 0 6px}
+  .strength-fill{height:100%;width:0;border-radius:999px;background:var(--red);transition:width .3s ease,background .3s ease}
+  .pw-rules{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;font-size:.88rem;color:var(--muted)}
+  .pw-rules li::before{content:"○ ";font-weight:800}
+  .pw-rules li.ok{color:var(--green)}
+  .pw-rules li.ok::before{content:"✓ "}
+  .auth-error{display:none;background:var(--red-bg);border:1px solid var(--red);color:var(--ink);border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:.96rem}
+  .auth-error.show{display:block}
+  .auth-submit{width:100%;background:var(--navy);color:#fff;border:none;border-radius:13px;padding:14px;font-size:1.08rem;font-weight:800}
+  @media (prefers-color-scheme: dark){.auth-submit{background:var(--saffron);color:#1a1205}}
+  .auth-submit:disabled{opacity:.55;cursor:not-allowed}
+  .auth-link{display:block;width:100%;text-align:center;background:none;border:none;color:var(--saffron-ink);font-weight:700;font-size:.97rem;padding:10px;margin-top:4px;text-decoration:underline}
+  .auth-note{color:var(--muted);font-size:.87rem;text-align:center;margin:12px 0 0}
+  .recovery-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.35rem;font-weight:700;letter-spacing:.08em;text-align:center;background:var(--surface2);border:2px dashed var(--saffron);border-radius:14px;padding:16px 10px;margin:14px 0;word-break:break-all}
+  @media (max-width:820px){
+    .auth-shell{grid-template-columns:1fr;align-items:start;min-height:0}
+    .auth-brand .shield{width:56px;height:64px}
+    .auth-brand>p{margin-bottom:14px}
+    .auth-points{display:none}
+    .auth-panel{padding:22px 18px}
+  }
+
+  /* ---------- Account bar ---------- */
+  #accountBar{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 4px 18px rgba(20,33,61,.08)}
+  #accountBar[hidden]{display:none}
+  .account-inner{max-width:1060px;margin:0 auto;padding:9px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .avatar{width:42px;height:42px;border-radius:50%;background:var(--navy);color:var(--saffron);display:flex;align-items:center;justify-content:center;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:1.05rem;flex:none}
+  .account-who{flex:1;min-width:150px;line-height:1.35}
+  .account-who b{display:block;font-size:1rem}
+  .account-who span{color:var(--muted);font-size:.87rem}
+  .account-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .account-actions button,.account-actions a{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:8px 15px;font-weight:700;font-size:.94rem;min-height:42px;display:inline-flex;align-items:center;text-decoration:none}
+  .account-actions .lock-btn{border-color:var(--saffron);color:var(--saffron-ink)}
+
+  /* ---------- Security centre ---------- */
+  .sec-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:760px){.sec-grid{grid-template-columns:1fr}}
+  .sec-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .sec-card h3{font-size:1.22rem;margin-bottom:6px}
+  .sec-card>p{color:var(--muted);font-size:.96rem;margin:0 0 12px}
+  .protect-list{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+  .protect-list li{display:flex;gap:11px;align-items:flex-start;font-size:.97rem}
+  .protect-list .tick{flex:none;width:24px;height:24px;border-radius:50%;background:var(--green-bg);color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;margin-top:2px}
+  .protect-list span{color:var(--muted)}
+  .activity-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.94rem}
+  .activity-list li{display:flex;justify-content:space-between;gap:14px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+  .activity-list time{color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
+  .activity-list .none{color:var(--muted);border-style:dashed}
+  .danger-zone{border-color:var(--red)}
+  .btn-danger{background:var(--red);color:#fff;border:none;border-radius:12px;padding:12px 22px;font-size:1rem;font-weight:800}
+  .sec-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+
+  /* ---------- Toast & modal ---------- */
+  #toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,16px);z-index:120;background:var(--navy);color:#eef2fb;border:1px solid rgba(245,158,11,.6);border-radius:13px;padding:13px 20px;font-weight:600;max-width:min(92vw,520px);text-align:center;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #modalBack{position:fixed;inset:0;z-index:110;background:rgba(8,14,28,.66);display:flex;align-items:center;justify-content:center;padding:18px}
+  #modalBack[hidden]{display:none}
+  .modal{background:var(--surface);color:var(--ink);border-radius:20px;padding:24px;max-width:440px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+  .modal h2{font-size:1.4rem;margin-bottom:6px}
+  .modal p{color:var(--muted);margin:0 0 16px}
+  .modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  @media (prefers-reduced-motion: reduce){#toast,.strength-fill{transition:none}}
+</style>
+</head>
+<body class="locked">
+<noscript><style>#authGate{display:none}body.locked{overflow:auto}</style><p style="padding:16px;font-weight:700">DG Kavach needs JavaScript for sign-in and live detection. In an emergency, call 1930.</p></noscript>
+
+<!-- ===== Authentication gate ===== -->
+<div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-shell">
+    <div class="auth-brand">
+      <svg class="shield" viewBox="0 0 96 110" role="img" aria-label="Shield emblem">
+        <path d="M48 4 L88 16 V52 C88 80 70 96 48 106 C26 96 8 80 8 52 V16 Z" fill="#1e3260" stroke="#f59e0b" stroke-width="4"/>
+        <path d="M48 16 L76 24 V52 C76 73 63 85 48 93 C33 85 20 73 20 52 V24 Z" fill="none" stroke="rgba(245,158,11,.45)" stroke-width="2"/>
+        <path d="M33 55 L44 66 L65 42" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1>DG <span class="accent">Kavach</span></h1>
+      <p>Sign in to your protected account. Live scam-call detection stays on this device — your calls, transcripts and password never leave your phone.</p>
+      <ul class="auth-points">
+        <li><span class="tick" aria-hidden="true">✓</span><div><b>Hashed password</b><br>Your password is stored only as a salted PBKDF2 hash — never as plain text.</div></li>
+        <li><span class="tick" aria-hidden="true">✓</span><div><b>Brute-force protection</b><br>Repeated wrong passwords trigger an automatic lockout.</div></li>
+        <li><span class="tick" aria-hidden="true">✓</span><div><b>Auto-lock session</b><br>The app locks itself after 10 minutes without activity.</div></li>
+        <li><span class="tick" aria-hidden="true">✓</span><div><b>On-device only</b><br>No server, no tracking, no recording. Detection runs inside your phone.</div></li>
+      </ul>
+      <div class="auth-emg">
+        <b>Scam call happening right now?</b>
+        <p>Hang up, never share an OTP, and call the national cyber helpline <a href="tel:1930">1930</a> — free, 24×7.</p>
+      </div>
+    </div>
+
+    <div class="auth-panel">
+      <h2 id="authTitle">Your DG Kavach account</h2>
+      <p class="sub" id="authSub">Create your account to unlock live detection. It takes less than a minute.</p>
+
+      <div class="auth-tabs" role="tablist" aria-label="Sign in or create account">
+        <button type="button" role="tab" id="tabSignin" aria-selected="false">Sign In</button>
+        <button type="button" role="tab" id="tabSignup" aria-selected="true">Create Account</button>
+      </div>
+
+      <div class="auth-error" id="authError" role="alert"></div>
+
+      <!-- Sign in -->
+      <form id="signinForm" hidden novalidate>
+        <div class="field">
+          <label for="siId">Email or mobile number</label>
+          <input id="siId" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com or 98765 43210">
+        </div>
+        <div class="field">
+          <label for="siPass">Password</label>
+          <div class="pass-wrap">
+            <input id="siPass" name="current-password" type="password" autocomplete="current-password" placeholder="Your password">
+            <button type="button" class="show-pass" data-show="siPass" aria-label="Show password">Show</button>
+          </div>
+          <p class="caps-warn" data-caps="siPass">Caps Lock is on.</p>
+        </div>
+        <button class="auth-submit" type="submit" id="signinBtn">Sign In Securely</button>
+        <button class="auth-link" type="button" id="forgotBtn">Forgot password? Use your recovery code</button>
+      </form>
+
+      <!-- Create account -->
+      <form id="signupForm" novalidate>
+        <div class="field">
+          <label for="suName">Full name</label>
+          <input id="suName" name="name" type="text" autocomplete="name" placeholder="Your name" maxlength="60">
+        </div>
+        <div class="field">
+          <label for="suId">Email or mobile number</label>
+          <input id="suId" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com or 98765 43210">
+          <p class="hint">Used only to identify your account on this device.</p>
+        </div>
+        <div class="field">
+          <label for="suPass">Create password</label>
+          <div class="pass-wrap">
+            <input id="suPass" name="new-password" type="password" autocomplete="new-password" placeholder="A strong, unique password">
+            <button type="button" class="show-pass" data-show="suPass" aria-label="Show password">Show</button>
+          </div>
+          <p class="caps-warn" data-caps="suPass">Caps Lock is on.</p>
+          <div class="strength" aria-hidden="true"><div class="strength-fill" id="strengthFill"></div></div>
+          <ul class="pw-rules" id="pwRules">
+            <li data-rule="len">10+ characters</li>
+            <li data-rule="case">Upper &amp; lower case</li>
+            <li data-rule="num">A number</li>
+            <li data-rule="sym">A symbol (! @ # …)</li>
+          </ul>
+        </div>
+        <div class="field">
+          <label for="suPass2">Confirm password</label>
+          <div class="pass-wrap">
+            <input id="suPass2" type="password" autocomplete="new-password" placeholder="Type it again">
+            <button type="button" class="show-pass" data-show="suPass2" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <button class="auth-submit" type="submit" id="signupBtn">Create Account &amp; Enter</button>
+      </form>
+
+      <!-- Recovery -->
+      <form id="recoveryForm" hidden novalidate>
+        <div class="field">
+          <label for="recId">Email or mobile number</label>
+          <input id="recId" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com or 98765 43210">
+        </div>
+        <div class="field">
+          <label for="recCode">Recovery code</label>
+          <input id="recCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
+          <p class="hint">The code shown when you created your account.</p>
+        </div>
+        <div class="field">
+          <label for="recPass">New password</label>
+          <div class="pass-wrap">
+            <input id="recPass" type="password" autocomplete="new-password" placeholder="10+ characters, mixed case, number, symbol">
+            <button type="button" class="show-pass" data-show="recPass" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <button class="auth-submit" type="submit" id="recoveryBtn">Reset Password</button>
+        <button class="auth-link" type="button" id="backToSigninBtn">Back to sign in</button>
+      </form>
+
+      <!-- Recovery code issued -->
+      <div id="recoveryIssued" hidden>
+        <h3 style="font-size:1.25rem">Save your recovery code</h3>
+        <p class="sub" style="margin-bottom:0">This is the only way back in if you forget your password. Write it down somewhere safe — it will not be shown again.</p>
+        <div class="recovery-code" id="recoveryCodeText" aria-label="Your recovery code"></div>
+        <div class="sec-actions">
+          <button class="btn-ghost" type="button" id="copyRecoveryBtn">Copy code</button>
+          <button class="btn-primary" type="button" id="recoveryContinueBtn" style="flex:1">I have saved it — continue</button>
+        </div>
+      </div>
+
+      <p class="auth-note">Your account is kept in this device's memory for this session only — closing the page removes it. Your password is never stored as plain text and never sent anywhere.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Account bar (after sign-in) ===== -->
+<div id="accountBar" hidden>
+  <div class="account-inner">
+    <div class="avatar" id="accountAvatar" aria-hidden="true">?</div>
+    <div class="account-who">
+      <b id="accountName">Signed in</b>
+      <span id="accountMeta">Secure session</span>
+    </div>
+    <div class="account-actions">
+      <a href="#security">Security Centre</a>
+      <button type="button" class="lock-btn" id="lockBtn">Lock</button>
+      <button type="button" id="signOutBtn">Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <svg class="shield" viewBox="0 0 96 110" role="img" aria-label="Shield emblem">
+      <path d="M48 4 L88 16 V52 C88 80 70 96 48 106 C26 96 8 80 8 52 V16 Z" fill="#1e3260" stroke="#f59e0b" stroke-width="4"/>
+      <path d="M48 16 L76 24 V52 C76 73 63 85 48 93 C33 85 20 73 20 52 V24 Z" fill="none" stroke="rgba(245,158,11,.45)" stroke-width="2"/>
+      <path d="M33 55 L44 66 L65 42" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <h1>DG <span class="accent">Kavach</span></h1>
+      <p class="tagline">A scam-call detection system that runs on your own phone and catches a fake officer trying to scare you — live, while the call is still going on.</p>
+      <div class="hero-chips">
+        <span><b>Live Call</b> detection</span>
+        <span><b>On-Device</b> · nothing leaves your phone</span>
+        <span><b>Stage-Aware</b> · knows which stage the scam is in</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===== Live call monitor ===== -->
+  <div class="card live-card" id="live">
+    <div class="live-head">
+      <h2>Live Call Detection</h2>
+      <span class="live-status" id="liveStatus"><span class="dot"></span><span id="liveStatusText">Not listening</span></span>
+    </div>
+    <p class="sub">Got a suspicious call right now? Put it on speaker, start live listening, and DG Kavach will analyse the caller's words in real time and warn you the moment it turns into a scam.</p>
+
+    <div class="live-steps">
+      <div class="live-step"><b>1 · Speaker on</b><span>Put the suspicious call on loudspeaker so the microphone can hear the caller.</span></div>
+      <div class="live-step"><b>2 · Start listening</b><span>Tap the red button and allow microphone access. Listening happens only with your permission.</span></div>
+      <div class="live-step"><b>3 · Watch the score</b><span>The danger score, scam stage and warning update live as the caller speaks.</span></div>
+    </div>
+
+    <div class="live-controls">
+      <button class="btn-live" type="button" id="liveBtn" aria-pressed="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <span id="liveBtnLabel">Start Live Listening</span>
+      </button>
+      <label class="lang-select" for="langSelect">Caller speaks
+        <select id="langSelect">
+          <option value="en-IN" selected>English</option>
+          <option value="hi-IN">Hindi</option>
+        </select>
+      </label>
+      <button class="btn-ghost" type="button" id="liveClearBtn">Reset</button>
+    </div>
+    <p class="live-note" id="liveNote">Android does not give any app direct access to call audio, so DG Kavach listens through your microphone — only when you switch it on. Nothing is recorded or sent anywhere.</p>
+
+    <div class="live-alert" id="liveAlert" role="alert">
+      <h3 id="liveAlertTitle">Warning</h3>
+      <p id="liveAlertText"></p>
+    </div>
+
+    <div class="live-grid">
+      <div class="live-panel">
+        <h3>What the caller is saying <span id="liveTimer" style="color:var(--muted);font-weight:600"></span></h3>
+        <div class="live-transcript" id="liveTranscript"><span class="placeholder">The caller's words will appear here, live, as they speak…</span></div>
+      </div>
+      <div class="live-panel">
+        <h3>Live danger score</h3>
+        <div class="meter-row">
+          <span class="meter-score band-safe" id="liveScore">0</span>
+          <span class="meter-verdict band-safe" id="liveVerdict">Waiting to listen</span>
+        </div>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" id="liveMeterFill"></div></div>
+        <div class="meter-scale"><span>Safe</span><span>Caution</span><span>Suspicious</span><span>Danger</span></div>
+        <ul class="live-signals" id="liveSignals">
+          <li class="none">No scam signals detected yet.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="stages" id="liveStages" aria-label="Scam stage tracker">
+      <div class="stage" data-stage="1"><div class="n">1</div><b>Fake Identity</b><small>Impersonation</small></div>
+      <div class="stage" data-stage="2"><div class="n">2</div><b>Fear &amp; Threats</b><small>Fear</small></div>
+      <div class="stage" data-stage="3"><div class="n">3</div><b>Isolation</b><small>Secrecy</small></div>
+      <div class="stage" data-stage="4"><div class="n">4</div><b>Money / OTP</b><small>Extraction</small></div>
+    </div>
+  </div>
+
+  <!-- ===== Manual checker ===== -->
+  <section id="checker">
+    <div class="card">
+      <h2>Check a Call Transcript</h2>
+      <p class="sub">No live call? Type or paste what the caller said and DG Kavach will tell you which scam stage it matches and how dangerous it is. The check runs on this device — your text goes nowhere.</p>
+
+      <div class="samples">
+        <span>Try an example:</span>
+        <button class="chip-btn" type="button" data-sample="arrest">Digital arrest call</button>
+        <button class="chip-btn" type="button" data-sample="bank">Bank OTP call</button>
+        <button class="chip-btn" type="button" data-sample="courier">Courier parcel call</button>
+        <button class="chip-btn" type="button" data-sample="normal">Normal call</button>
+      </div>
+
+      <label for="transcript" style="font-weight:700;display:block;margin-bottom:8px">What the caller said</label>
+      <textarea id="transcript" maxlength="5000" placeholder="For example: I am calling from the CBI, a case has been registered against your Aadhaar…"></textarea>
+
+      <div class="controls">
+        <button class="btn-primary" type="button" id="analyzeBtn">Check Now</button>
+        <button class="btn-ghost" type="button" id="clearBtn">Clear</button>
+      </div>
+
+      <div class="result" id="result" aria-live="polite">
+        <div class="verdict">
+          <div class="score-ring">
+            <svg width="118" height="118" viewBox="0 0 118 118" aria-hidden="true">
+              <circle cx="59" cy="59" r="50" fill="none" stroke="var(--line)" stroke-width="11"/>
+              <circle id="ringArc" cx="59" cy="59" r="50" fill="none" stroke="var(--green)" stroke-width="11"
+                stroke-linecap="round" stroke-dasharray="314.2" stroke-dashoffset="314.2"/>
+            </svg>
+            <div class="score-num"><b id="scoreNum">0</b><small>Danger score / 100</small></div>
+          </div>
+          <div class="verdict-text">
+            <h3 id="verdictTitle">—</h3>
+            <p id="verdictText">—</p>
+          </div>
+        </div>
+
+        <div class="stages" id="stageTracker">
+          <div class="stage" data-stage="1"><div class="n">1</div><b>Fake Identity</b><small>Impersonation</small></div>
+          <div class="stage" data-stage="2"><div class="n">2</div><b>Fear &amp; Threats</b><small>Fear</small></div>
+          <div class="stage" data-stage="3"><div class="n">3</div><b>Isolation</b><small>Secrecy</small></div>
+          <div class="stage" data-stage="4"><div class="n">4</div><b>Money / OTP</b><small>Extraction</small></div>
+        </div>
+
+        <div class="signals" id="signalsBox">
+          <h3>Signals detected</h3>
+          <ul id="signalList"></ul>
+        </div>
+
+        <div class="highlighted" id="highlighted" aria-label="Original text with signals highlighted"></div>
+
+        <div class="advice" id="adviceBox">
+          <h3 id="adviceTitle">What to do now</h3>
+          <ul id="adviceList"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Meaning ===== -->
+  <section id="meaning">
+    <div class="sec-head">
+      <h2>What Does It Mean?</h2>
+      <p>“DG Kavach — On-Device, Stage-Aware, Hindi–English Scam Call Detection Framework for Digital Arrest &amp; Impersonation Frauds.” Every word, in plain English:</p>
+    </div>
+    <div class="meaning-grid">
+      <div class="meaning">
+        <div class="en">On-Device</div>
+        <h3>Inside your phone</h3>
+        <p>Listening and checking happen inside the phone itself. No server, no internet needed, and your conversation never leaves the device.</p>
+      </div>
+      <div class="meaning">
+        <div class="en">Stage-Aware</div>
+        <h3>Knows the stage</h3>
+        <p>A scam does not happen all at once — it builds up in stages. DG Kavach recognises which stage the call is in, so the warning comes in time.</p>
+      </div>
+      <div class="meaning">
+        <div class="en">Hindi–English</div>
+        <h3>Understands both</h3>
+        <p>Scammers switch languages mid-sentence to sound official. DG Kavach understands Hindi, Hinglish and English, however the caller speaks.</p>
+      </div>
+      <div class="meaning">
+        <div class="en">Digital Arrest</div>
+        <h3>A fake arrest</h3>
+        <p>Being kept on a video call for hours with “you are under digital arrest”. No such arrest exists in law — it is pure intimidation.</p>
+      </div>
+      <div class="meaning">
+        <div class="en">Impersonation Fraud</div>
+        <h3>Fake officers</h3>
+        <p>Callers pretending to be police, CBI, ED, bank or courier officials. A real officer never demands money over the phone.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Stages ===== -->
+  <section id="stages">
+    <div class="sec-head">
+      <h2>The 4 Stages of a Scam</h2>
+      <p>Almost every digital-arrest and impersonation call passes through these four stages. DG Kavach recognises the words and tactics of each stage and raises the danger score as the call progresses.</p>
+    </div>
+    <div class="stage-rows">
+      <div class="stage-row">
+        <div class="n">1</div>
+        <div>
+          <h3>Fake Identity — “I am an officer”</h3>
+          <p>The caller claims to be from the police, CBI, ED, TRAI, a bank or a courier company, so you take everything that follows as truth.</p>
+          <div class="eg">“<b>I am Inspector Sharma, calling from the CBI</b>” · “This is <b>TRAI</b>” · “A <b>parcel</b> in your name has been seized”</div>
+        </div>
+      </div>
+      <div class="stage-row">
+        <div class="n">2</div>
+        <div>
+          <h3>Fear &amp; Threats — “There is a case against you”</h3>
+          <p>Arrest, warrants, jail or a frozen account are threatened, so panic stops you from thinking clearly.</p>
+          <div class="eg">“You are under <b>digital arrest</b>” · “An <b>arrest warrant</b> has been issued” · “Your account will be <b>frozen</b>”</div>
+        </div>
+      </div>
+      <div class="stage-row">
+        <div class="n">3</div>
+        <div>
+          <h3>Isolation — “Do not tell anyone”</h3>
+          <p>You are told to hide it from your family, not disconnect, and stay on video — so nobody can tell you the truth.</p>
+          <div class="eg">“<b>Do not tell anyone</b>” · “<b>Do not disconnect</b> the call” · “Stay on the <b>video call</b>”</div>
+        </div>
+      </div>
+      <div class="stage-row">
+        <div class="n">4</div>
+        <div>
+          <h3>Money / OTP — “Share the OTP, transfer the money”</h3>
+          <p>The final stage: OTP, PIN, screen-sharing, or a transfer to a so-called “safe account”. This is the moment the loss happens.</p>
+          <div class="eg">“Share the <b>OTP</b>” · “<b>Transfer the money</b> to the <b>safe account</b>” · “Install <b>AnyDesk</b>”</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Android reality ===== -->
+  <section id="android">
+    <div class="sec-head">
+      <h2>How Does It Hear a Live Call on Android?</h2>
+      <p>Exactly the right question — and the most important design point of this framework.</p>
+    </div>
+    <div class="android">
+      <div class="truth">
+        <b>The honest truth:</b>
+        <p>Android does not give any app direct access to the audio of a live call. That is deliberate — otherwise any app could secretly listen to every call you make. So DG Kavach never eavesdrops. It works only with your permission, through the microphone, while the call is on speaker.</p>
+      </div>
+
+      <div class="paths">
+        <div class="path">
+          <span class="tag">Main method · Live</span>
+          <h3>Speaker + microphone mode</h3>
+          <p>Put the suspicious call on loudspeaker and start Live Listening above. With your permission, the microphone hears the caller and the phone converts speech to text and checks it in real time — warning you while the call is still going on.</p>
+        </div>
+        <div class="path">
+          <span class="tag">Second method</span>
+          <h3>Type or paste the words</h3>
+          <p>What the caller said can also be typed or pasted into the checker above. Useful after the call, or for checking a suspicious message.</p>
+        </div>
+        <div class="path">
+          <span class="tag">Privacy</span>
+          <h3>Everything stays on the phone</h3>
+          <p>Audio is never recorded or sent anywhere. Speech-to-text and scam detection both run on the device, so DG Kavach works even with the internet switched off.</p>
+        </div>
+      </div>
+
+      <h3 style="font-size:1.2rem;margin-bottom:12px">How DG Kavach works inside</h3>
+      <div class="pipeline">
+        <div class="pipe"><b>Microphone</b><span>With your permission, the caller's voice from the loudspeaker</span></div>
+        <div class="pipe-arrow" aria-hidden="true">→</div>
+        <div class="pipe"><b>Speech → Text</b><span>On-device Hindi–English speech-to-text, live</span></div>
+        <div class="pipe-arrow" aria-hidden="true">→</div>
+        <div class="pipe"><b>Stage Detection</b><span>Danger score from the 4 scam stages, updated every second</span></div>
+        <div class="pipe-arrow" aria-hidden="true">→</div>
+        <div class="pipe"><b>Instant Alert</b><span>On-screen warning + vibration: “Hang up now”</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Security centre ===== -->
+  <section id="security">
+    <div class="sec-head">
+      <h2>Security Centre</h2>
+      <p>Your account, session and data controls — with the protections running on this device right now.</p>
+    </div>
+    <div class="sec-grid">
+      <div class="sec-card">
+        <h3>Protections active</h3>
+        <p>Industry-standard safeguards, applied on-device:</p>
+        <ul class="protect-list">
+          <li><span class="tick" aria-hidden="true">✓</span><div><b>Authenticated access</b> — <span>the app stays locked until you sign in.</span></div></li>
+          <li><span class="tick" aria-hidden="true">✓</span><div><b>Salted PBKDF2 password hashing</b> — <span>210,000 rounds of SHA-256; your password is never stored or sent as plain text.</span></div></li>
+          <li><span class="tick" aria-hidden="true">✓</span><div><b>Brute-force lockout</b> — <span>5 wrong passwords lock sign-in, with a growing wait each time.</span></div></li>
+          <li><span class="tick" aria-hidden="true">✓</span><div><b>Auto-lock session</b> — <span>locks after 10 minutes idle; never while live listening is protecting a call.</span></div></li>
+          <li><span class="tick" aria-hidden="true">✓</span><div><b>Privacy shield</b> — <span>the screen blurs the moment you switch away from the app.</span></div></li>
+          <li><span class="tick" aria-hidden="true">✓</span><div><b>Strict content policy</b> — <span>only this page's own code may run; no third-party scripts, no tracking, no referrer leakage.</span></div></li>
+          <li><span class="tick" aria-hidden="true">✓</span><div><b>On-device detection</b> — <span>audio is never recorded and transcripts never leave the phone.</span></div></li>
+        </ul>
+      </div>
+
+      <div class="sec-card">
+        <h3>Security activity</h3>
+        <p>Sign-ins, locks and password changes in this session.</p>
+        <ul class="activity-list" id="activityList">
+          <li class="none">No activity yet.</li>
+        </ul>
+        <div class="sec-actions" style="margin-top:14px">
+          <button class="btn-ghost" type="button" id="lockBtn2">Lock app now</button>
+          <button class="btn-ghost" type="button" id="wipeTranscriptsBtn">Clear transcripts</button>
+        </div>
+      </div>
+
+      <div class="sec-card">
+        <h3>Change password</h3>
+        <p>Choose a strong, unique password you do not use anywhere else.</p>
+        <form id="changePassForm" novalidate>
+          <div class="field">
+            <label for="cpCurrent">Current password</label>
+            <input id="cpCurrent" type="password" autocomplete="current-password">
+          </div>
+          <div class="field">
+            <label for="cpNew">New password</label>
+            <input id="cpNew" type="password" autocomplete="new-password" placeholder="10+ characters, mixed case, number, symbol">
+          </div>
+          <div class="field">
+            <label for="cpNew2">Confirm new password</label>
+            <input id="cpNew2" type="password" autocomplete="new-password">
+          </div>
+          <button class="btn-primary" type="submit" id="changePassBtn">Update Password</button>
+        </form>
+      </div>
+
+      <div class="sec-card danger-zone">
+        <h3>Delete account &amp; wipe data</h3>
+        <p>Removes your account, password hash, recovery code and all transcripts from this device immediately. This cannot be undone.</p>
+        <button class="btn-danger" type="button" id="deleteAccountBtn">Delete Account</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Emergency ===== -->
+  <div class="emergency">
+    <h2>If Such a Call Is Happening, or Money Has Already Gone</h2>
+    <p>Do not panic, and do not obey the caller. The real police, CBI and banks never threaten arrest over the phone and never demand money.</p>
+    <div class="emg-grid">
+      <div class="emg">
+        <span>First step</span>
+        <div class="big">Hang up</div>
+        <span>Never share an OTP, PIN or money. Tell someone in your family immediately.</span>
+      </div>
+      <div class="emg">
+        <span>National cyber helpline (24×7)</span>
+        <div class="big"><a href="tel:1930">1930</a></div>
+        <span>If money has gone, call at once — the faster you report, the better the chance of stopping it.</span>
+      </div>
+      <div class="emg">
+        <span>Report online</span>
+        <div class="big" style="font-size:1.45rem;padding-top:8px"><a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a></div>
+        <span>File a complaint on the National Cyber Crime Reporting Portal.</span>
+      </div>
+    </div>
+  </div>
+
+  <footer>DG Kavach — On-Device · Stage-Aware · Hindi–English Scam Call Detection</footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="modalBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">Delete your account?</h2>
+    <p>Your account and all transcripts on this device will be wiped immediately. Enter your password to confirm.</p>
+    <div class="field">
+      <label for="deletePass">Password</label>
+      <input id="deletePass" type="password" autocomplete="current-password">
+    </div>
+    <div class="auth-error" id="deleteError" role="alert"></div>
+    <div class="modal-actions">
+      <button class="btn-danger" type="button" id="confirmDeleteBtn">Yes, delete everything</button>
+      <button class="btn-ghost" type="button" id="cancelDeleteBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===== Stage-aware signal library.
+     Labels are English; phrases cover English, Hinglish and Hindi,
+     because that is how scammers actually speak on the call. ===== */
+  var STAGES = [
+    { id:1, name:"Stage 1 · Fake Identity", signals:[
+      { label:"Claims to be an officer", why:"the caller is posing as an authority figure", points:12,
+        phrases:["cbi","सीबीआई","enforcement directorate","ईडी से","police","पुलिस","inspector","इंस्पेक्टर","officer speaking","अधिकारी बोल","cyber cell","साइबर सेल","trai","ट्राई","customs","कस्टम","income tax","आयकर","narcotics","supreme court","सुप्रीम कोर्ट","rbi","आरबीआई","calling from the cbi","i am an officer"] },
+      { label:"Bank / institution name-dropping", why:"using a bank's name to scare you is a classic opening", points:8,
+        phrases:["calling from bank","calling from the bank","bank se bol","बैंक से बोल","bank officer","बैंक अधिकारी","head office","हेड ऑफिस"] },
+      { label:"Parcel / courier story", why:"the seized-parcel story is how many scams begin", points:12,
+        phrases:["parcel","पार्सल","courier","कूरियर","fedex","dhl","package seized","पैकेज पकड़ा"] },
+      { label:"Aadhaar / SIM scare", why:"threats about your Aadhaar or SIM create pressure", points:10,
+        phrases:["aadhaar","aadhar","आधार","sim will be blocked","sim band","सिम बंद","सिम ब्लॉक"] }
+    ]},
+    { id:2, name:"Stage 2 · Fear & Threats", signals:[
+      { label:"“Digital arrest” — it does not exist", why:"there is no such thing as arrest over a video call in law", points:30,
+        phrases:["digital arrest","डिजिटल अरेस्ट"] },
+      { label:"Arrest / warrant threats", why:"a real officer never threatens arrest over the phone", points:20,
+        phrases:["arrest warrant","warrant","वारंट","गिरफ्तार","गिरफ़्तार","jail","जेल","custody","हिरासत","you will be arrested","arrested"] },
+      { label:"Case / crime accusation", why:"a fake case is used to create panic", points:16,
+        phrases:["case registered","केस दर्ज","money laundering","मनी लॉन्ड्रिंग","fir registered","एफआईआर","drugs found","ड्रग्स","illegal activity","गैरकानूनी","summons","समन","legal action"] },
+      { label:"Account freeze threat", why:"fear of a frozen account forces hurried decisions", points:14,
+        phrases:["account freeze","account will be frozen","account frozen","खाता बंद","खाता फ्रीज","खाता सील","account block","खाता ब्लॉक"] },
+      { label:"Extreme urgency pressure", why:"rushing you is meant to stop you thinking", points:8,
+        phrases:["immediately","तुरंत","right now","अभी के अभी","last chance","आखिरी मौका","within two hours","दो घंटे में"] }
+    ]},
+    { id:3, name:"Stage 3 · Isolation", signals:[
+      { label:"Told not to tell anyone", why:"a real officer never asks you to keep it secret", points:22,
+        phrases:["don't tell anyone","do not tell","not tell anyone","किसी को मत बताना","किसी को मत बताओ","किसी को न बताएं","किसी को नहीं बताना","kisi ko mat bata","परिवार को मत","family ko mat"] },
+      { label:"Secrecy pressure", why:"a “secret investigation” is used to isolate you", points:12,
+        phrases:["secret investigation","confidential","गुप्त","गोपनीय","राज़ रखना","under surveillance","निगरानी में"] },
+      { label:"Forced to stay on the call / video", why:"being held on the call is the hallmark of digital-arrest scams", points:20,
+        phrases:["don't disconnect","do not disconnect","कॉल मत काटो","कॉल मत काटना","फोन मत रखो","call mat kaato","stay on the call","stay on video","stay on the video","वीडियो कॉल पर रहो","video call par raho","skype","camera on rakho","कैमरा ऑन रखो"] }
+    ]},
+    { id:4, name:"Stage 4 · Money / OTP", signals:[
+      { label:"Asking for OTP / PIN / password", why:"banks and police never ask for an OTP — whoever asks is the scammer", points:30,
+        phrases:["otp","ओटीपी","pin batao","pin बताओ","cvv","password batao","password share","पासवर्ड बताओ"] },
+      { label:"Money transfer demand", why:"“send money for verification” never happens in a real investigation", points:28,
+        phrases:["transfer the money","transfer money","safe account","सुरक्षित खाते","पैसे भेजो","पैसे ट्रांसफर","paise bhejo","transfer karo","security deposit","जमानत राशि","verification ke liye paise","upi se bhejo","यूपीआई से भेजो"] },
+      { label:"Screen-sharing / remote app", why:"apps like AnyDesk hand your phone over to the scammer", points:26,
+        phrases:["anydesk","teamviewer","screen share","स्क्रीन शेयर","install this app","app install karo","ऐप इंस्टॉल करो"] },
+      { label:"Link / QR code trick", why:"unknown links and QR codes can drain your account", points:18,
+        phrases:["click the link","link par click","लिंक पर क्लिक","qr scan","qr code scan","क्यूआर स्कैन"] },
+      { label:"Asking for account / card details", why:"never give account or card details over the phone", points:16,
+        phrases:["card number","कार्ड नंबर","account number batao","खाता नंबर बताओ","खाते की जानकारी"] }
+    ]}
+  ];
+
+  var SAMPLES = {
+    arrest: "I am Inspector Sharma, calling from the CBI. A money laundering case registered against your Aadhaar number, and an arrest warrant has been issued. You are under digital arrest. Do not tell anyone, this is a confidential investigation. Do not disconnect and stay on the video call. Transfer the money to the safe account immediately, or you will be arrested.",
+    bank: "Hello, I am calling from bank head office. Your account will be frozen if verification is not completed right now. Share the OTP and confirm your card number immediately, otherwise your account block will be done.",
+    courier: "Sir, I am calling from a courier company. A parcel in your name has been seized and drugs found inside it. This case will go to the police. You must transfer the money for verification immediately, or legal action will be taken.",
+    normal: "Hi, this is Rahul. Tomorrow's meeting is at ten in the morning — you are coming, right? Please bring last week's report with you. Let's have dinner together at home in the evening."
+  };
+
+  var BANDS = {
+    safe:    { rank:0, color:"var(--green)",  title:"No scam signals",
+               desc:"Nothing here matches the known patterns of digital-arrest or impersonation fraud. Still, never share an OTP or send money over the phone.",
+               advice:["Stay alert — never share your OTP or PIN with anyone."] },
+    caution: { rank:1, color:"var(--amber)",  title:"Be careful",
+               desc:"Some signals appear that also occur in scam calls. Do not proceed without verifying the caller yourself.",
+               advice:["Verify the caller yourself on the institution's official number.",
+                       "Do not share any information or money.",
+                       "If in doubt, hanging up is always the safest move."] },
+    suspect: { rank:2, color:"var(--orange)", title:"Suspicious call — stay very alert",
+               desc:"Several scam signals detected. A real officer does not talk like this.",
+               advice:["Hang up and call the institution back on its official number.",
+                       "Do not share an OTP or send any money.",
+                       "Do not make any decision under the caller's pressure."] },
+    danger:  { rank:3, color:"var(--red)",    title:"Danger! This is a scam call",
+               desc:"",
+               advice:["Hang up right now — do not share anything, do not send anything.",
+                       "Never give your OTP, PIN or password to anyone.",
+                       "Tell someone in your family immediately.",
+                       "If money has already gone, call 1930 at once."] }
+  };
+
+  function bandFor(score){
+    if(score >= 70) return "danger";
+    if(score >= 45) return "suspect";
+    if(score >= 20) return "caution";
+    return "safe";
+  }
+
+  function analyzeText(text){
+    var lower = text.toLowerCase();
+    var found = [], ranges = [], stagesHit = {}, raw = 0;
+    STAGES.forEach(function(stage){
+      stage.signals.forEach(function(sig){
+        var hit = false;
+        sig.phrases.forEach(function(ph){
+          var idx = lower.indexOf(ph);
+          while(idx !== -1){
+            ranges.push([idx, idx + ph.length]);
+            hit = true;
+            idx = lower.indexOf(ph, idx + ph.length);
+          }
+        });
+        if(hit){
+          found.push({stage:stage.id, stageName:stage.name, label:sig.label, why:sig.why, points:sig.points});
+          stagesHit[stage.id] = true;
+          raw += sig.points;
+        }
+      });
+    });
+    var stageCount = Object.keys(stagesHit).length;
+    var score = Math.min(100, raw + Math.max(0, stageCount - 1) * 8);
+    var maxStage = stageCount ? Math.max.apply(null, Object.keys(stagesHit).map(Number)) : 0;
+    found.sort(function(a,b){ return a.stage - b.stage || b.points - a.points; });
+    return { score:score, band:bandFor(score), found:found, ranges:ranges,
+             stagesHit:stagesHit, stageCount:stageCount, maxStage:maxStage };
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+            .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+
+  function paintStages(els, r){
+    els.forEach(function(el){
+      var id = Number(el.getAttribute("data-stage"));
+      el.classList.toggle("hit", !!r.stagesHit[id] && id !== r.maxStage);
+      el.classList.toggle("current", !!r.stagesHit[id] && id === r.maxStage);
+    });
+  }
+
+  /* ================= Manual checker ================= */
+  var textarea = document.getElementById("transcript");
+  var result = document.getElementById("result");
+  var scoreNum = document.getElementById("scoreNum");
+  var ringArc = document.getElementById("ringArc");
+  var verdictTitle = document.getElementById("verdictTitle");
+  var verdictText = document.getElementById("verdictText");
+  var signalList = document.getElementById("signalList");
+  var signalsBox = document.getElementById("signalsBox");
+  var highlighted = document.getElementById("highlighted");
+  var adviceBox = document.getElementById("adviceBox");
+  var adviceTitle = document.getElementById("adviceTitle");
+  var adviceList = document.getElementById("adviceList");
+  var stageEls = document.querySelectorAll("#stageTracker .stage");
+
+  function analyzeManual(){
+    var text = textarea.value.trim();
+    if(!text){ result.classList.remove("show"); return; }
+    var r = analyzeText(text);
+    var band = BANDS[r.band];
+
+    scoreNum.textContent = r.score;
+    scoreNum.className = "band-" + r.band;
+    ringArc.style.stroke = band.color;
+    ringArc.style.strokeDashoffset = (314.2 * (1 - r.score / 100)).toFixed(1);
+    verdictTitle.textContent = band.title;
+    verdictTitle.className = "band-" + r.band;
+    verdictText.textContent = r.band === "danger"
+      ? "Signals from " + r.stageCount + " of the 4 scam stages were found" +
+        (r.maxStage ? ", and the call has already reached Stage " + r.maxStage + "." : ".")
+      : band.desc;
+
+    paintStages(stageEls, r);
+
+    signalList.innerHTML = "";
+    signalsBox.style.display = r.found.length ? "" : "none";
+    r.found.forEach(function(f){
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="dot"></span><div><b></b> <span></span><br><small></small></div>';
+      li.querySelector("b").textContent = f.label;
+      li.querySelector("span").textContent = "— " + f.why;
+      li.querySelector("small").textContent = f.stageName;
+      signalList.appendChild(li);
+    });
+
+    var ranges = r.ranges.slice().sort(function(a,b){ return a[0]-b[0] || b[1]-a[1]; });
+    var merged = [];
+    ranges.forEach(function(rg){
+      var last = merged[merged.length-1];
+      if(last && rg[0] <= last[1]){ last[1] = Math.max(last[1], rg[1]); }
+      else merged.push([rg[0], rg[1]]);
+    });
+    var html = "", pos = 0;
+    merged.forEach(function(rg){
+      html += escapeHtml(text.slice(pos, rg[0])) + "<mark>" + escapeHtml(text.slice(rg[0], rg[1])) + "</mark>";
+      pos = rg[1];
+    });
+    html += escapeHtml(text.slice(pos));
+    highlighted.innerHTML = html;
+    highlighted.style.display = merged.length ? "" : "none";
+
+    adviceBox.className = "advice " + r.band;
+    adviceTitle.textContent = r.band === "safe" ? "Remember" : "What to do now";
+    adviceList.innerHTML = "";
+    band.advice.forEach(function(a){
+      var li = document.createElement("li");
+      li.textContent = a;
+      adviceList.appendChild(li);
+    });
+
+    result.classList.add("show");
+  }
+
+  document.getElementById("analyzeBtn").addEventListener("click", analyzeManual);
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    textarea.value = "";
+    result.classList.remove("show");
+    textarea.focus();
+  });
+  var debounce = null;
+  textarea.addEventListener("input", function(){
+    clearTimeout(debounce);
+    debounce = setTimeout(analyzeManual, 350);
+  });
+  document.querySelectorAll("[data-sample]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      textarea.value = SAMPLES[btn.getAttribute("data-sample")];
+      analyzeManual();
+      result.scrollIntoView({behavior:"smooth", block:"nearest"});
+    });
+  });
+
+  /* ================= Live call detection ================= */
+  var liveBtn = document.getElementById("liveBtn");
+  var liveBtnLabel = document.getElementById("liveBtnLabel");
+  var liveStatus = document.getElementById("liveStatus");
+  var liveStatusText = document.getElementById("liveStatusText");
+  var liveNote = document.getElementById("liveNote");
+  var liveTranscript = document.getElementById("liveTranscript");
+  var liveScore = document.getElementById("liveScore");
+  var liveVerdict = document.getElementById("liveVerdict");
+  var liveMeterFill = document.getElementById("liveMeterFill");
+  var liveSignals = document.getElementById("liveSignals");
+  var liveAlert = document.getElementById("liveAlert");
+  var liveAlertTitle = document.getElementById("liveAlertTitle");
+  var liveAlertText = document.getElementById("liveAlertText");
+  var liveTimer = document.getElementById("liveTimer");
+  var langSelect = document.getElementById("langSelect");
+  var liveStageEls = document.querySelectorAll("#liveStages .stage");
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recog = null;
+  var liveActive = false;       // user wants listening on
+  var finalText = "";           // confirmed transcript so far
+  var lastRank = 0;             // highest alert level reached this session
+  var timerId = null, startedAt = 0;
+  var wakeLock = null;
+
+  if(!SR){
+    liveNote.textContent = "Live listening is not available in this browser. You can still type or paste what the caller says into the checker below — or open this page in Chrome on Android for live detection.";
+  }
+
+  function fmtTime(ms){
+    var s = Math.floor(ms / 1000);
+    var m = Math.floor(s / 60);
+    s = s % 60;
+    return "· " + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function renderLive(interim){
+    var full = (finalText + " " + (interim || "")).trim();
+    if(full){
+      liveTranscript.innerHTML = escapeHtml(finalText) +
+        (interim ? ' <span class="interim">' + escapeHtml(interim) + "</span>" : "");
+      liveTranscript.scrollTop = liveTranscript.scrollHeight;
+    }
+    var r = analyzeText(full);
+    var band = BANDS[r.band];
+
+    liveScore.textContent = r.score;
+    liveScore.className = "meter-score band-" + r.band;
+    liveVerdict.textContent = full ? band.title : (liveActive ? "Listening…" : "Waiting to listen");
+    liveVerdict.className = "meter-verdict band-" + r.band;
+    liveMeterFill.style.width = r.score + "%";
+    liveMeterFill.style.background = band.color;
+    paintStages(liveStageEls, r);
+
+    liveSignals.innerHTML = "";
+    if(!r.found.length){
+      var none = document.createElement("li");
+      none.className = "none";
+      none.textContent = liveActive ? "Listening — no scam signals yet." : "No scam signals detected yet.";
+      liveSignals.appendChild(none);
+    } else {
+      r.found.forEach(function(f){
+        var li = document.createElement("li");
+        li.innerHTML = '<span class="dot"></span><div><b></b><br><small></small></div>';
+        li.querySelector("b").textContent = f.label;
+        li.querySelector("small").textContent = f.stageName;
+        liveSignals.appendChild(li);
+      });
+    }
+
+    /* Escalating alert: banner + vibration when the call gets more dangerous */
+    if(band.rank >= 2){
+      liveAlert.className = "live-alert show" + (r.band === "suspect" ? " suspect" : "");
+      liveAlertTitle.textContent = r.band === "danger"
+        ? "Danger! This is a scam call — hang up now"
+        : "Warning: this call looks like a scam";
+      liveAlertText.textContent = r.band === "danger"
+        ? "Signals from " + r.stageCount + " of the 4 scam stages detected" +
+          (r.maxStage ? ", already at Stage " + r.maxStage : "") +
+          ". Do not share an OTP, do not send money, do not stay on the call. Hang up and tell your family. If money has gone, call 1930."
+        : "Several scam signals detected. Do not share an OTP or send money. Hang up and verify on the official number yourself.";
+      if(band.rank > lastRank){
+        if(navigator.vibrate){
+          navigator.vibrate(r.band === "danger" ? [300,120,300,120,500] : [200,100,200]);
+        }
+        if(r.band === "danger"){
+          liveAlert.classList.remove("danger-flash");
+          void liveAlert.offsetWidth;
+          liveAlert.classList.add("danger-flash");
+        }
+      }
+    } else {
+      liveAlert.className = "live-alert";
+    }
+    if(band.rank > lastRank) lastRank = band.rank;
+  }
+
+  function setLiveUI(){
+    liveBtn.classList.toggle("listening", liveActive);
+    liveBtn.setAttribute("aria-pressed", liveActive ? "true" : "false");
+    liveBtnLabel.textContent = liveActive ? "Stop Listening" : "Start Live Listening";
+    liveStatus.classList.toggle("on", liveActive);
+    liveStatusText.textContent = liveActive ? "Listening live" : "Not listening";
+  }
+
+  function startTimer(){
+    startedAt = Date.now();
+    liveTimer.textContent = fmtTime(0);
+    timerId = setInterval(function(){ liveTimer.textContent = fmtTime(Date.now() - startedAt); }, 500);
+  }
+  function stopTimer(){
+    if(timerId) clearInterval(timerId);
+    timerId = null;
+  }
+
+  function requestWakeLock(){
+    if(navigator.wakeLock && navigator.wakeLock.request){
+      navigator.wakeLock.request("screen").then(function(lock){ wakeLock = lock; }).catch(function(){});
+    }
+  }
+  function releaseWakeLock(){
+    if(wakeLock){ wakeLock.release().catch(function(){}); wakeLock = null; }
+  }
+
+  function startRecognition(){
+    recog = new SR();
+    recog.lang = langSelect.value;
+    recog.continuous = true;
+    recog.interimResults = true;
+
+    recog.onresult = function(ev){
+      var interim = "";
+      for(var i = ev.resultIndex; i < ev.results.length; i++){
+        if(ev.results[i].isFinal){
+          finalText += (finalText ? " " : "") + ev.results[i][0].transcript.trim();
+        } else {
+          interim += ev.results[i][0].transcript;
+        }
+      }
+      renderLive(interim);
+    };
+    recog.onerror = function(ev){
+      if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        liveActive = false;
+        setLiveUI(); stopTimer(); releaseWakeLock();
+        liveNote.textContent = "Microphone permission was not granted, so live listening cannot start. Allow microphone access and try again, or use the transcript checker below.";
+      } else if(ev.error === "audio-capture"){
+        liveActive = false;
+        setLiveUI(); stopTimer(); releaseWakeLock();
+        liveNote.textContent = "No microphone could be found on this device. Use the transcript checker below instead.";
+      }
+      /* "no-speech" / "aborted" / "network": onend will restart while live */
+    };
+    recog.onend = function(){
+      if(liveActive){
+        /* Browsers stop recognition periodically — restart to keep listening */
+        setTimeout(function(){
+          if(liveActive){
+            try{ startRecognition(); }catch(e){}
+          }
+        }, 300);
+      }
+    };
+    recog.start();
+  }
+
+  liveBtn.addEventListener("click", function(){
+    if(!SR){
+      liveNote.textContent = "Live listening is not available in this browser. Open this page in Chrome on Android for live detection, or use the transcript checker below.";
+      return;
+    }
+    if(liveActive){
+      liveActive = false;
+      if(recog){ try{ recog.stop(); }catch(e){} }
+      setLiveUI(); stopTimer(); releaseWakeLock();
+      liveNote.textContent = "Listening stopped. The transcript and score above stay as they were — tap Reset to clear them.";
+      renderLive("");
+      return;
+    }
+    liveActive = true;
+    lastRank = 0;
+    setLiveUI(); startTimer(); requestWakeLock();
+    liveNote.textContent = "Listening live. Keep the call on loudspeaker, near the phone. DG Kavach will warn you here — and vibrate — the moment the call turns dangerous.";
+    renderLive("");
+    try{
+      startRecognition();
+    }catch(e){
+      liveActive = false;
+      setLiveUI(); stopTimer(); releaseWakeLock();
+      liveNote.textContent = "Live listening could not start. Check microphone permission, or use the transcript checker below.";
+    }
+  });
+
+  langSelect.addEventListener("change", function(){
+    if(liveActive && recog){
+      /* Restart recognition in the newly chosen language */
+      var old = recog;
+      recog = null;
+      old.onend = null;
+      try{ old.stop(); }catch(e){}
+      setTimeout(function(){ if(liveActive){ try{ startRecognition(); }catch(e){} } }, 300);
+    }
+  });
+
+  document.getElementById("liveClearBtn").addEventListener("click", function(){
+    finalText = "";
+    lastRank = 0;
+    liveTranscript.innerHTML = '<span class="placeholder">The caller\'s words will appear here, live, as they speak…</span>';
+    liveTimer.textContent = "";
+    renderLive("");
+  });
+
+  renderLive("");
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===== DG Kavach authentication & session security (on-device) =====
+     Account + hashes live in memory for this session only. Passwords are
+     never stored or transmitted as plain text: PBKDF2-HMAC-SHA-256,
+     210,000 iterations, random 128-bit salt per secret. */
+  var PBKDF2_ROUNDS = 210000;
+  var IDLE_LOCK_MS = 10 * 60 * 1000;
+  var MAX_FAILS = 5;
+
+  var account = null;        // {name,id,passSalt,passHash,recSalt,recHash}
+  var sessionActive = false;
+  var lastActivity = Date.now();
+  var idleWarned = false;
+  var fails = 0, lockoutLevel = 0, lockUntil = 0, lockTick = null;
+  var pendingEnter = false;  // recovery-code screen -> enter app on continue
+  var toastTimer = null;
+
+  function $(id){ return document.getElementById(id); }
+  var gate = $("authGate"), errorBox = $("authError"), toast = $("toast");
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 4200);
+  }
+  function showError(msg){
+    errorBox.textContent = msg || "";
+    errorBox.classList.toggle("show", !!msg);
+  }
+
+  /* ---------- Crypto helpers ---------- */
+  function toHex(buf){
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){
+      return ("0" + b.toString(16)).slice(-2);
+    }).join("");
+  }
+  function randomSalt(){
+    var a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    return a;
+  }
+  function derive(secret, salt){
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveBits"])
+      .then(function(key){
+        return crypto.subtle.deriveBits(
+          { name:"PBKDF2", salt:salt, iterations:PBKDF2_ROUNDS, hash:"SHA-256" }, key, 256);
+      })
+      .then(toHex);
+  }
+  function safeEqual(a, b){
+    if(a.length !== b.length) return false;
+    var diff = 0;
+    for(var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+  function makeRecoveryCode(){
+    var alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    var bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    var raw = "";
+    for(var i = 0; i < 12; i++) raw += alphabet[bytes[i] % alphabet.length];
+    return raw.slice(0,4) + "-" + raw.slice(4,8) + "-" + raw.slice(8,12);
+  }
+  function normaliseCode(c){ return c.replace(/[^A-Za-z0-9]/g,"").toUpperCase(); }
+
+  /* ---------- Validation ---------- */
+  function normaliseId(v){ return v.trim().toLowerCase().replace(/[\s-]/g,""); }
+  function validId(v){
+    var id = normaliseId(v);
+    if(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(id)) return id;
+    var digits = id.replace(/^\+91/,"").replace(/^91(?=\d{10}$)/,"");
+    if(/^[6-9]\d{9}$/.test(digits)) return digits;
+    return null;
+  }
+  function passwordChecks(p){
+    return {
+      len: p.length >= 10,
+      case: /[a-z]/.test(p) && /[A-Z]/.test(p),
+      num: /\d/.test(p),
+      sym: /[^A-Za-z0-9]/.test(p)
+    };
+  }
+  function passwordOk(p){
+    var c = passwordChecks(p);
+    return c.len && c.case && c.num && c.sym;
+  }
+  var PW_MSG = "Password must be 10+ characters with upper and lower case, a number and a symbol.";
+  function maskId(id){
+    if(id.indexOf("@") > -1){
+      var parts = id.split("@");
+      return parts[0].charAt(0) + "***@" + parts[1];
+    }
+    return "******" + id.slice(-4);
+  }
+
+  /* ---------- Activity log ---------- */
+  var activity = [];
+  function logActivity(text){
+    var now = new Date();
+    var time = ("0"+now.getHours()).slice(-2) + ":" + ("0"+now.getMinutes()).slice(-2) + ":" + ("0"+now.getSeconds()).slice(-2);
+    activity.unshift({ text:text, time:time });
+    if(activity.length > 20) activity.length = 20;
+    var list = $("activityList");
+    list.innerHTML = "";
+    activity.forEach(function(a){
+      var li = document.createElement("li");
+      var span = document.createElement("span"); span.textContent = a.text;
+      var t = document.createElement("time"); t.textContent = a.time;
+      li.appendChild(span); li.appendChild(t);
+      list.appendChild(li);
+    });
+  }
+
+  /* ---------- Gate views ---------- */
+  var views = { signin:$("signinForm"), signup:$("signupForm"), recovery:$("recoveryForm"), issued:$("recoveryIssued") };
+  function showView(name){
+    Object.keys(views).forEach(function(k){ views[k].hidden = k !== name; });
+    $("tabSignin").setAttribute("aria-selected", name === "signin" || name === "recovery" ? "true" : "false");
+    $("tabSignup").setAttribute("aria-selected", name === "signup" ? "true" : "false");
+    showError("");
+    if(name === "signin") $("authSub").textContent = account
+      ? "Welcome back, " + account.name.split(" ")[0] + ". Sign in to unlock DG Kavach."
+      : "Sign in to unlock DG Kavach. New here? Create your account first.";
+    if(name === "signup") $("authSub").textContent = "Create your account to unlock live detection. It takes less than a minute.";
+    if(name === "recovery") $("authSub").textContent = "Reset your password with the recovery code from account creation.";
+    if(name === "issued") $("authSub").textContent = "One last security step before you enter.";
+  }
+  $("tabSignin").addEventListener("click", function(){ showView("signin"); $("siId").focus(); });
+  $("tabSignup").addEventListener("click", function(){ showView("signup"); $("suName").focus(); });
+  $("forgotBtn").addEventListener("click", function(){ showView("recovery"); $("recId").focus(); });
+  $("backToSigninBtn").addEventListener("click", function(){ showView("signin"); });
+
+  /* Show / hide password + Caps Lock warning */
+  document.querySelectorAll("[data-show]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var input = $(btn.getAttribute("data-show"));
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      input.focus();
+    });
+  });
+  ["siPass","suPass"].forEach(function(id){
+    var input = $(id), warn = document.querySelector('[data-caps="' + id + '"]');
+    input.addEventListener("keyup", function(ev){
+      if(ev.getModifierState) warn.classList.toggle("show", ev.getModifierState("CapsLock"));
+    });
+    input.addEventListener("blur", function(){ warn.classList.remove("show"); });
+  });
+
+  /* Password strength meter */
+  $("suPass").addEventListener("input", function(){
+    var p = this.value, c = passwordChecks(p);
+    var passed = [c.len,c.case,c.num,c.sym].filter(Boolean).length;
+    var fill = $("strengthFill");
+    fill.style.width = (p ? Math.max(12, passed * 25) : 0) + "%";
+    fill.style.background = passed <= 1 ? "var(--red)" : passed === 2 ? "var(--amber)" : passed === 3 ? "var(--orange)" : "var(--green)";
+    document.querySelectorAll("#pwRules li").forEach(function(li){
+      li.classList.toggle("ok", !!c[li.getAttribute("data-rule")]);
+    });
+  });
+
+  function setBusy(btn, busy, label){
+    btn.disabled = busy;
+    if(label) btn.textContent = label;
+  }
+  function cryptoReady(){
+    if(window.crypto && crypto.subtle && crypto.getRandomValues) return true;
+    showError("Secure sign-in is not available in this browser context. Open DG Kavach over HTTPS in a modern browser.");
+    return false;
+  }
+
+  /* ---------- Enter / lock / sign out ---------- */
+  function setAppInert(on){
+    document.querySelectorAll("header.hero, .wrap").forEach(function(el){
+      if(on){ el.setAttribute("inert",""); el.setAttribute("aria-hidden","true"); }
+      else { el.removeAttribute("inert"); el.removeAttribute("aria-hidden"); }
+    });
+  }
+  function enterApp(how){
+    sessionActive = true;
+    lastActivity = Date.now();
+    idleWarned = false;
+    gate.hidden = true;
+    document.body.classList.remove("locked");
+    setAppInert(false);
+    $("accountBar").hidden = false;
+    $("accountName").textContent = account.name;
+    var initials = account.name.trim().split(/\s+/).slice(0,2).map(function(w){ return w.charAt(0).toUpperCase(); }).join("");
+    $("accountAvatar").textContent = initials || "?";
+    updateSessionMeta();
+    logActivity(how || "Signed in");
+    showToast("Welcome, " + account.name.split(" ")[0] + ". Your session is protected — auto-lock in 10 minutes.");
+    $("liveBtn").focus();
+  }
+  function isListening(){
+    var s = $("liveStatus");
+    return !!(s && s.classList.contains("on"));
+  }
+  function lockApp(reason){
+    if(isListening()){
+      showToast("Live listening is protecting a call right now — stop listening before locking.");
+      return false;
+    }
+    sessionActive = false;
+    ["siPass","suPass","suPass2","recPass","cpCurrent","cpNew","cpNew2"].forEach(function(id){ $(id).value = ""; });
+    gate.hidden = false;
+    document.body.classList.add("locked");
+    setAppInert(true);
+    showView(account ? "signin" : "signup");
+    if(account) $("siId").value = account.id;
+    logActivity(reason || "App locked");
+    setTimeout(function(){ (account ? $("siPass") : $("suName")).focus(); }, 60);
+    return true;
+  }
+  $("lockBtn").addEventListener("click", function(){ if(lockApp("App locked manually")) showToast("DG Kavach is locked. Sign in to continue."); });
+  $("lockBtn2").addEventListener("click", function(){ if(lockApp("App locked manually")) showToast("DG Kavach is locked. Sign in to continue."); });
+  $("signOutBtn").addEventListener("click", function(){
+    if(lockApp("Signed out")) showToast("Signed out. Your account stays ready on this device for this session.");
+  });
+
+  /* ---------- Create account ---------- */
+  $("signupForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(!cryptoReady()) return;
+    var name = $("suName").value.trim();
+    var id = validId($("suId").value);
+    var pass = $("suPass").value;
+    if(name.length < 2){ showError("Please enter your full name."); $("suName").focus(); return; }
+    if(!id){ showError("Enter a valid email address or a 10-digit Indian mobile number."); $("suId").focus(); return; }
+    if(account && account.id === id){ showError("An account with this email/mobile already exists on this device. Sign in instead."); showView("signin"); return; }
+    if(!passwordOk(pass)){ showError(PW_MSG); $("suPass").focus(); return; }
+    if(pass !== $("suPass2").value){ showError("Passwords do not match. Type the same password in both boxes."); $("suPass2").focus(); return; }
+    var btn = $("signupBtn");
+    setBusy(btn, true, "Securing your account…");
+    var passSalt = randomSalt(), recSalt = randomSalt(), code = makeRecoveryCode();
+    Promise.all([derive(pass, passSalt), derive(normaliseCode(code), recSalt)]).then(function(hashes){
+      account = { name:name, id:id, passSalt:passSalt, passHash:hashes[0], recSalt:recSalt, recHash:hashes[1] };
+      fails = 0; lockoutLevel = 0; lockUntil = 0;
+      setBusy(btn, false, "Create Account & Enter");
+      $("suPass").value = ""; $("suPass2").value = "";
+      logActivity("Account created");
+      pendingEnter = true;
+      $("recoveryCodeText").textContent = code;
+      showView("issued");
+      $("recoveryContinueBtn").focus();
+    }).catch(function(){
+      setBusy(btn, false, "Create Account & Enter");
+      showError("Account could not be secured in this browser. Please try again.");
+    });
+  });
+
+  /* ---------- Sign in (with brute-force lockout) ---------- */
+  function startLockout(){
+    lockoutLevel++;
+    var secs = Math.min(300, 30 * Math.pow(2, lockoutLevel - 1));
+    lockUntil = Date.now() + secs * 1000;
+    fails = 0;
+    logActivity("Sign-in locked after repeated wrong passwords");
+    var btn = $("signinBtn");
+    clearInterval(lockTick);
+    function tick(){
+      var left = Math.ceil((lockUntil - Date.now()) / 1000);
+      if(left <= 0){
+        clearInterval(lockTick);
+        setBusy(btn, false, "Sign In Securely");
+        showError("");
+        return;
+      }
+      setBusy(btn, true, "Locked — try again in " + left + "s");
+      showError("Too many wrong passwords. Sign-in is locked for " + left + " seconds to protect your account.");
+    }
+    tick();
+    lockTick = setInterval(tick, 500);
+  }
+  $("signinForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(!cryptoReady()) return;
+    if(Date.now() < lockUntil) return;
+    if(!account){
+      showError("No account exists on this device yet. Create your account first — it takes less than a minute.");
+      showView("signup");
+      return;
+    }
+    var id = validId($("siId").value);
+    var pass = $("siPass").value;
+    if(!id || !pass){ showError("Enter your email/mobile and password."); return; }
+    var btn = $("signinBtn");
+    setBusy(btn, true, "Verifying…");
+    derive(pass, account.passSalt).then(function(hash){
+      setBusy(btn, false, "Sign In Securely");
+      if(id === account.id && safeEqual(hash, account.passHash)){
+        fails = 0; lockoutLevel = 0;
+        $("siPass").value = "";
+        enterApp("Signed in");
+      } else {
+        fails++;
+        logActivity("Failed sign-in attempt (" + fails + " of " + MAX_FAILS + ")");
+        $("siPass").value = "";
+        if(fails >= MAX_FAILS){ startLockout(); }
+        else showError("Incorrect email/mobile or password. " + (MAX_FAILS - fails) + " attempt" + (MAX_FAILS - fails === 1 ? "" : "s") + " left before lockout.");
+        $("siPass").focus();
+      }
+    }).catch(function(){
+      setBusy(btn, false, "Sign In Securely");
+      showError("Sign-in could not be verified in this browser. Please try again.");
+    });
+  });
+
+  /* ---------- Recovery ---------- */
+  $("recoveryForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(!cryptoReady()) return;
+    if(!account){ showError("No account exists on this device yet. Create your account first."); showView("signup"); return; }
+    var id = validId($("recId").value);
+    var code = normaliseCode($("recCode").value);
+    var pass = $("recPass").value;
+    if(!id || code.length !== 12){ showError("Enter your email/mobile and the full 12-character recovery code."); return; }
+    if(!passwordOk(pass)){ showError(PW_MSG); return; }
+    var btn = $("recoveryBtn");
+    setBusy(btn, true, "Verifying recovery code…");
+    derive(code, account.recSalt).then(function(hash){
+      if(id !== account.id || !safeEqual(hash, account.recHash)){
+        setBusy(btn, false, "Reset Password");
+        logActivity("Failed password recovery attempt");
+        showError("That recovery code does not match this account. Check it and try again.");
+        return;
+      }
+      var passSalt = randomSalt(), recSalt = randomSalt(), newCode = makeRecoveryCode();
+      return Promise.all([derive(pass, passSalt), derive(normaliseCode(newCode), recSalt)]).then(function(hashes){
+        account.passSalt = passSalt; account.passHash = hashes[0];
+        account.recSalt = recSalt; account.recHash = hashes[1];
+        fails = 0; lockoutLevel = 0; lockUntil = 0;
+        setBusy(btn, false, "Reset Password");
+        $("recCode").value = ""; $("recPass").value = "";
+        logActivity("Password reset with recovery code");
+        pendingEnter = false;
+        $("recoveryCodeText").textContent = newCode;
+        showView("issued");
+        showToast("Password reset. Save your new recovery code.");
+      });
+    }).catch(function(){
+      setBusy(btn, false, "Reset Password");
+      showError("Recovery could not be completed in this browser. Please try again.");
+    });
+  });
+  $("copyRecoveryBtn").addEventListener("click", function(){
+    var code = $("recoveryCodeText").textContent;
+    function done(){ showToast("Recovery code copied. Store it somewhere safe."); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).then(done).catch(function(){ showToast("Copy failed — write the code down instead."); });
+    } else showToast("Write the code down somewhere safe.");
+  });
+  $("recoveryContinueBtn").addEventListener("click", function(){
+    $("recoveryCodeText").textContent = "";
+    if(pendingEnter && account){ pendingEnter = false; enterApp("Account created and signed in"); }
+    else { showView("signin"); if(account) $("siId").value = account.id; $("siPass").focus(); }
+  });
+
+  /* ---------- Session auto-lock + privacy shield ---------- */
+  function updateSessionMeta(){
+    if(!account) return;
+    var left = Math.max(0, IDLE_LOCK_MS - (Date.now() - lastActivity));
+    var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+    $("accountMeta").textContent = maskId(account.id) + " · Secure session · Auto-lock in " + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  ["pointerdown","keydown","touchstart"].forEach(function(type){
+    document.addEventListener(type, function(){
+      if(sessionActive && gate.hidden){ lastActivity = Date.now(); idleWarned = false; }
+    }, { passive:true });
+  });
+  setInterval(function(){
+    if(!sessionActive || !gate.hidden) return;
+    if(isListening()){ lastActivity = Date.now(); updateSessionMeta(); return; }
+    var idle = Date.now() - lastActivity;
+    updateSessionMeta();
+    if(idle >= IDLE_LOCK_MS){
+      if(lockApp("Auto-locked after 10 minutes idle")) showToast("Locked for your security after 10 minutes without activity.");
+    } else if(IDLE_LOCK_MS - idle <= 60000 && !idleWarned){
+      idleWarned = true;
+      showToast("Your session will auto-lock in 1 minute. Tap anywhere to stay signed in.");
+    }
+  }, 1000);
+  document.addEventListener("visibilitychange", function(){
+    document.body.classList.toggle("privacy-blur", document.hidden);
+    if(!document.hidden && sessionActive && Date.now() - lastActivity >= IDLE_LOCK_MS && !isListening()){
+      lockApp("Auto-locked after 10 minutes idle");
+    }
+  });
+
+  /* ---------- Security centre controls ---------- */
+  function wipeTranscripts(){
+    if(isListening()){ showToast("Stop live listening before clearing transcripts."); return false; }
+    var clear = $("clearBtn"), liveClear = $("liveClearBtn");
+    if(clear) clear.click();
+    if(liveClear) liveClear.click();
+    return true;
+  }
+  $("wipeTranscriptsBtn").addEventListener("click", function(){
+    if(wipeTranscripts()){ logActivity("Transcripts cleared"); showToast("All transcripts cleared from this device."); }
+  });
+
+  $("changePassForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(!account || !sessionActive) return;
+    if(!cryptoReady()) return;
+    var current = $("cpCurrent").value, next = $("cpNew").value;
+    if(!passwordOk(next)){ showToast(PW_MSG); $("cpNew").focus(); return; }
+    if(next !== $("cpNew2").value){ showToast("New passwords do not match."); $("cpNew2").focus(); return; }
+    if(next === current){ showToast("Choose a password different from your current one."); return; }
+    var btn = $("changePassBtn");
+    setBusy(btn, true, "Updating…");
+    derive(current, account.passSalt).then(function(hash){
+      if(!safeEqual(hash, account.passHash)){
+        setBusy(btn, false, "Update Password");
+        logActivity("Failed password change (wrong current password)");
+        showToast("Current password is incorrect.");
+        return;
+      }
+      var salt = randomSalt();
+      return derive(next, salt).then(function(newHash){
+        account.passSalt = salt; account.passHash = newHash;
+        setBusy(btn, false, "Update Password");
+        $("cpCurrent").value = ""; $("cpNew").value = ""; $("cpNew2").value = "";
+        logActivity("Password changed");
+        showToast("Password updated securely.");
+      });
+    }).catch(function(){
+      setBusy(btn, false, "Update Password");
+      showToast("Password could not be updated in this browser.");
+    });
+  });
+
+  /* Delete account (password-confirmed modal) */
+  var modal = $("modalBack");
+  $("deleteAccountBtn").addEventListener("click", function(){
+    $("deletePass").value = "";
+    $("deleteError").classList.remove("show");
+    modal.hidden = false;
+    $("deletePass").focus();
+  });
+  $("cancelDeleteBtn").addEventListener("click", function(){ modal.hidden = true; });
+  modal.addEventListener("click", function(ev){ if(ev.target === modal) modal.hidden = true; });
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape" && !modal.hidden) modal.hidden = true;
+  });
+  $("confirmDeleteBtn").addEventListener("click", function(){
+    if(!account) return;
+    var btn = this;
+    setBusy(btn, true, "Verifying…");
+    derive($("deletePass").value, account.passSalt).then(function(hash){
+      setBusy(btn, false, "Yes, delete everything");
+      if(!safeEqual(hash, account.passHash)){
+        var err = $("deleteError");
+        err.textContent = "Password is incorrect. Account was not deleted.";
+        err.classList.add("show");
+        return;
+      }
+      modal.hidden = true;
+      wipeTranscripts();
+      account = null;
+      activity = [];
+      $("activityList").innerHTML = '<li class="none">No activity yet.</li>';
+      $("accountBar").hidden = true;
+      sessionActive = false;
+      gate.hidden = false;
+      document.body.classList.add("locked");
+      setAppInert(true);
+      showView("signup");
+      showToast("Account and data wiped from this device.");
+      $("suName").focus();
+    }).catch(function(){ setBusy(btn, false, "Yes, delete everything"); });
+  });
+
+  /* Focus trap inside the auth gate */
+  gate.addEventListener("keydown", function(ev){
+    if(ev.key !== "Tab" || gate.hidden) return;
+    var focusables = gate.querySelectorAll("button:not([disabled]), input, a[href]");
+    var visible = Array.prototype.filter.call(focusables, function(el){
+      return el.offsetParent !== null;
+    });
+    if(!visible.length) return;
+    var first = visible[0], last = visible[visible.length - 1];
+    if(ev.shiftKey && document.activeElement === first){ ev.preventDefault(); last.focus(); }
+    else if(!ev.shiftKey && document.activeElement === last){ ev.preventDefault(); first.focus(); }
+  });
+
+  /* Initial locked state */
+  setAppInert(true);
+  showView("signup");
+})();
+</script>
+</body>
+</html>

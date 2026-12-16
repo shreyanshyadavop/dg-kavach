@@ -1,0 +1,24 @@
+# Render Blueprint for the DG Kavach auth backend.
+# Docs: https://render.com/docs/blueprint-spec
+# Note: free web services sleep when idle and their filesystem is ephemeral —
+# accounts stored in the JSON file will be lost on redeploy/restart. For real
+# users, attach a persistent disk (paid) or move storage to Postgres/Supabase
+# as described in docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: dg-kavach-auth
+    runtime: node
+    rootDir: backend
+    buildCommand: "echo 'No dependencies to install'"
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_FILE
+        value: ./data/users.json
+      - key: TRUST_PROXY
+        value: "true"
+      # Set this to your frontend origin, e.g. https://<username>.github.io
+      - key: ALLOWED_ORIGIN
+        sync: false
