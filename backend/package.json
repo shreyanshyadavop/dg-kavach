@@ -1,0 +1,1 @@
+{"dependencies":{},"description":"DG Kavach authentication API — zero-dependency Node.js server (built-ins only).","engines":{"node":">=18"},"main":"server.js","name":"dg-kavach-backend","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
