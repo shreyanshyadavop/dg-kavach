@@ -539,7 +539,7 @@
       <h2>Live Call Detection</h2>
       <span class="live-status" id="liveStatus"><span class="dot"></span><span id="liveStatusText">Not listening</span></span>
     </div>
-    <p class="sub">Got a suspicious call right now? Put it on speaker, start live listening, and DG Kavach will analyse the caller's words in real time and warn you the moment it turns into a scam.</p>
+    <p class="sub">Got a suspicious call right now? Put it on speaker and start live listening. Important: on many Android phones the call itself takes priority over the microphone, so this same phone's browser may receive silence during a call. The reliable setup is DG Kavach open on a second phone or laptop, placed near the speaker. First test without any call: speak one line yourself and check that words appear below.</p>
 
     <div class="live-steps">
       <div class="live-step"><b>1 · Speaker on</b><span>Put the suspicious call on loudspeaker so the microphone can hear the caller.</span></div>
@@ -554,13 +554,13 @@
       </button>
       <label class="lang-select" for="langSelect">Caller speaks
         <select id="langSelect">
-          <option value="en-IN" selected>English</option>
-          <option value="hi-IN">Hindi</option>
+          <option value="en-IN">English</option>
+          <option value="hi-IN" selected>Hindi / Hinglish</option>
         </select>
       </label>
       <button class="btn-ghost" type="button" id="liveClearBtn">Reset</button>
     </div>
-    <p class="live-note" id="liveNote">Android does not give any app direct access to call audio, so DG Kavach listens through your microphone — only when you switch it on. Nothing is recorded or sent anywhere.</p>
+    <p class="live-note" id="liveNote">Android does not give any app direct access to call audio, so DG Kavach listens through your microphone — only when you switch it on. DG Kavach itself stores no recording and scores the text on this device; your browser's speech-recognition service may process the audio to convert it to text.</p>
 
     <div class="live-alert" id="liveAlert" role="alert">
       <h3 id="liveAlertTitle">Warning</h3>
@@ -1126,6 +1126,17 @@
   var lastRank = 0;             // highest alert level reached this session
   var timerId = null, startedAt = 0;
   var wakeLock = null;
+  var recogErrors = 0, lastHeardAt = 0, watchdogId = null, restartDelay = 300;
+  function liveDiag(msg){ liveNote.textContent = msg; }
+  function armWatchdog(){
+    if(watchdogId) clearInterval(watchdogId);
+    watchdogId = setInterval(function(){
+      if(liveActive && Date.now() - lastHeardAt > 12000){
+        liveDiag("No voice is reaching the browser yet. If a call is running on this same phone, Android may be silencing the browser microphone because the call has priority. Test once with no call (speak a line yourself), or open DG Kavach on a second phone/laptop near the speaker.");
+        lastHeardAt = Date.now(); /* warn at most every 12s */
+      }
+    }, 3000);
+  }
 
   if(!SR){
     liveNote.textContent = "Live listening is not available in this browser. You can still type or paste what the caller says into the checker below — or open this page in Chrome on Android for live detection.";
@@ -1232,7 +1243,11 @@
     recog.continuous = true;
     recog.interimResults = true;
 
+    recog.onstart = function(){ liveDiag("Microphone session started. Speak one test line — words should appear below within a few seconds."); };
+    recog.onaudiostart = function(){ lastHeardAt = Date.now(); };
+    recog.onspeechstart = function(){ lastHeardAt = Date.now(); liveDiag("Voice detected — converting to text…"); };
     recog.onresult = function(ev){
+      lastHeardAt = Date.now(); recogErrors = 0; restartDelay = 300;
       var interim = "";
       for(var i = ev.resultIndex; i < ev.results.length; i++){
         if(ev.results[i].isFinal){
@@ -1244,25 +1259,34 @@
       renderLive(interim);
     };
     recog.onerror = function(ev){
+      recogErrors++;
       if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
         liveActive = false;
         setLiveUI(); stopTimer(); releaseWakeLock();
-        liveNote.textContent = "Microphone permission was not granted, so live listening cannot start. Allow microphone access and try again, or use the transcript checker below.";
+        liveDiag("Microphone permission was not granted, so live listening cannot start. Allow microphone access for this site and try again, or use the transcript checker below.");
       } else if(ev.error === "audio-capture"){
         liveActive = false;
         setLiveUI(); stopTimer(); releaseWakeLock();
-        liveNote.textContent = "No microphone could be found on this device. Use the transcript checker below instead.";
+        liveDiag("The browser could not capture microphone audio (audio-capture). During a call on this same phone Android usually gives the microphone to the call, not the browser. Use a second phone/laptop near the speaker, or the transcript checker below.");
+      } else if(ev.error === "network"){
+        liveDiag("Speech recognition network error: this browser converts voice to text through an online service, so it needs internet. Check the connection — DG Kavach will keep retrying.");
+      } else if(ev.error === "no-speech"){
+        liveDiag("Listening, but no speech reached the browser (no-speech). If a call is on speaker on this same phone, Android may be silencing the browser mic. Speak a test line with no call running to verify, or use a second device near the speaker.");
+      } else if(ev.error === "language-not-supported"){
+        liveDiag("This browser does not support the selected caller language. Try the other language option.");
+      } else {
+        liveDiag("Speech recognition reported: " + ev.error + ". DG Kavach will retry automatically.");
       }
-      /* "no-speech" / "aborted" / "network": onend will restart while live */
     };
     recog.onend = function(){
       if(liveActive){
         /* Browsers stop recognition periodically — restart to keep listening */
+        restartDelay = Math.min(restartDelay * 2, 4000);
         setTimeout(function(){
           if(liveActive){
             try{ startRecognition(); }catch(e){}
           }
-        }, 300);
+        }, restartDelay);
       }
     };
     recog.start();
@@ -1275,6 +1299,7 @@
     }
     if(liveActive){
       liveActive = false;
+      if(watchdogId){ clearInterval(watchdogId); watchdogId = null; }
       if(recog){ try{ recog.stop(); }catch(e){} }
       setLiveUI(); stopTimer(); releaseWakeLock();
       liveNote.textContent = "Listening stopped. The transcript and score above stay as they were — tap Reset to clear them.";
@@ -1282,7 +1307,7 @@
       return;
     }
     liveActive = true;
-    lastRank = 0;
+    lastRank = 0; recogErrors = 0; restartDelay = 300; lastHeardAt = Date.now(); armWatchdog();
     setLiveUI(); startTimer(); requestWakeLock();
     liveNote.textContent = "Listening live. Keep the call on loudspeaker, near the phone. DG Kavach will warn you here — and vibrate — the moment the call turns dangerous.";
     renderLive("");
