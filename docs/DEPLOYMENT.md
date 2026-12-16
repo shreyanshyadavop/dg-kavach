@@ -72,6 +72,8 @@ The backend stores users/sessions in a JSON file (`DATA_FILE`). On free hosts th
 | `COOKIE_SAMESITE` | `Lax` | `Lax`/`Strict` for a same-site frontend; `None` for cross-site (GitHub Pages → Render). `None` forces Secure cookies. |
 | `SESSION_TTL_HOURS` | `168` | Session lifetime (7 days). |
 | `TRUST_PROXY` | `false` | Set `true` only behind a proxy that sets `X-Forwarded-For` (Render/Railway). |
+| `RESET_TOKEN_DELIVERY` | *(empty)* | **Dev only:** `console` logs password-reset links/tokens to the server console. Ignored when `NODE_ENV=production`; production needs an email provider (below). |
+| `FRONTEND_URL` | *(empty)* | Public frontend app URL used to build reset links, e.g. `https://<username>.github.io/dg-kavach` (no trailing slash). |
 
 ## 5. Connecting frontend to backend
 
@@ -91,7 +93,15 @@ For the cookie to work cross-site, the backend needs `ALLOWED_ORIGIN` set to the
 | `POST /api/auth/login` | `{ email, password }` | `200 { user }` + session cookie |
 | `POST /api/auth/logout` | — | `200 { ok: true }`, cookie cleared |
 | `GET /api/auth/me` | — | `200 { user }` or `401` |
+| `POST /api/auth/change-password` | `{ currentPassword, newPassword }` (signed in) | `200 { ok: true }`; other sessions signed out |
+| `POST /api/auth/delete-account` | `{ password }` (signed in) | `200 { ok: true }`, cookie cleared |
+| `POST /api/auth/forgot-password` | `{ email }` | Always generic `200 { ok: true, message }` (no account enumeration) |
+| `POST /api/auth/reset-password` | `{ token, newPassword }` | `200 { ok: true }`; token single-use, all sessions signed out |
 | `GET /health` | — | `200 { ok: true }` |
+
+### Password reset delivery
+
+Reset tokens are random, single-use, expire in 30 minutes, and only their SHA-256 hashes are stored. The API **never returns the token**. In production you must wire an email provider (e.g. Resend, Postmark, SES) in `handleForgotPassword` to email a link like `https://<username>.github.io/dg-kavach/?resetToken=<token>`; opening it shows the app's reset form. Until then, reset requests succeed silently but no email arrives. For local development only, set `RESET_TOKEN_DELIVERY=console` (and optionally `FRONTEND_URL`) to log the reset link/token to the server console — this is ignored when `NODE_ENV=production`. Never enable console delivery on a public deployment.
 
 ## 6. Checklist before announcing to users
 
@@ -100,4 +110,5 @@ For the cookie to work cross-site, the backend needs `ALLOWED_ORIGIN` set to the
 - [ ] Backend on HTTPS with `NODE_ENV=production`, correct `ALLOWED_ORIGIN`, and `COOKIE_SAMESITE=None` for the cross-site setup.
 - [ ] `API_BASE_URL` in `index.html` set to the backend origin; register on one device, sign in on another to confirm cross-device accounts.
 - [ ] Persistent storage (disk or Postgres) — register, restart the service, log in again to confirm accounts survive.
+- [ ] Email provider wired for password-reset links (or accept that reset email does not arrive yet); `RESET_TOKEN_DELIVERY` left empty in production.
 - [ ] No secrets committed (`.env` stays out of git).
