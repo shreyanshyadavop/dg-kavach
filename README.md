@@ -2,6 +2,8 @@
 
 **An on-device, stage-aware Hindi–English scam call detection app for digital arrest and impersonation frauds.**
 
+**▶ Live app: https://shreyanshyadavop.github.io/dg-kavach/**
+
 DG Kavach listens to a suspicious call (on speakerphone, with your permission), understands Hindi, Hinglish, and English speech, tracks which stage of the scam the caller has reached, and warns you in real time — before you share an OTP or send money. All detection happens on your device; call audio and transcripts are never uploaded.
 
 ## Features
