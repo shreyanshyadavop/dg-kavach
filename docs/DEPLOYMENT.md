@@ -40,8 +40,9 @@ curl http://localhost:3000/health
 1. Push this repository to GitHub.
 2. On [Render](https://render.com), choose **New → Blueprint** and select the repository. Render reads `render.yaml` and creates the `dg-kavach-auth` web service from the `backend/` folder.
 3. In the service's **Environment** settings, set:
-   - `ALLOWED_ORIGIN` = your frontend origin, e.g. `https://<username>.github.io`
+   - `ALLOWED_ORIGIN` = your frontend origin, e.g. `https://<username>.github.io` (exact origin, no path, no trailing slash)
    - `NODE_ENV` = `production` (already set by the blueprint)
+   - `COOKIE_SAMESITE` = `None` (already set by the blueprint — required because `github.io` → `onrender.com` is cross-site; a `Lax` cookie would not be sent on the frontend's API calls)
 4. Deploy. Verify with `curl https://<your-service>.onrender.com/health`.
 
 Alternatively, deploy with the included `Dockerfile` on any container host (Fly.io, Railway, a VPS):
@@ -68,12 +69,21 @@ The backend stores users/sessions in a JSON file (`DATA_FILE`). On free hosts th
 | `ALLOWED_ORIGIN` | *(empty)* | Exact frontend origin allowed CORS + cookies, e.g. `https://<username>.github.io`. Empty disables cross-origin browser access. |
 | `NODE_ENV` | `development` | `production` enables Secure cookies and HSTS. |
 | `COOKIE_SECURE` | `false` | Force Secure cookies outside production. |
+| `COOKIE_SAMESITE` | `Lax` | `Lax`/`Strict` for a same-site frontend; `None` for cross-site (GitHub Pages → Render). `None` forces Secure cookies. |
 | `SESSION_TTL_HOURS` | `168` | Session lifetime (7 days). |
 | `TRUST_PROXY` | `false` | Set `true` only behind a proxy that sets `X-Forwarded-For` (Render/Railway). |
 
 ## 5. Connecting frontend to backend
 
-The static frontend's built-in sign-in is session-only. To use real accounts, point the frontend's auth calls at your deployed API base URL (e.g. `https://<your-service>.onrender.com`) and send requests with `credentials: 'include'` so the `HttpOnly` session cookie is stored. The API contract:
+The frontend is already wired to the API; you only set one value. In `index.html`, find **DEPLOYMENT CONFIG** near the top of the auth script and set:
+
+```js
+var API_BASE_URL = "https://<your-service>.onrender.com"; // no trailing slash
+```
+
+Commit and push — the Pages workflow republishes the frontend. With `API_BASE_URL` set, the app uses **server accounts**: register/login/logout and session restore (`GET /api/auth/me` on load) call the API with `credentials: 'include'` so the `HttpOnly` session cookie is stored; sign-out and the 10-minute auto-lock end the server session. If the backend is unreachable, the app shows a clear error and does **not** fall back to an on-device account. Leave `API_BASE_URL` empty (`""`) for the on-device-only mode, where the account lives in this browser for this session only and is labelled that way in the UI.
+
+For the cookie to work cross-site, the backend needs `ALLOWED_ORIGIN` set to the exact frontend origin (e.g. `https://<username>.github.io`) and `COOKIE_SAMESITE=None` (see section 3). The API contract:
 
 | Endpoint | Body | Success |
 |---|---|---|
@@ -87,6 +97,7 @@ The static frontend's built-in sign-in is session-only. To use real accounts, po
 
 - [ ] Frontend live on HTTPS (GitHub Pages link opens on a phone).
 - [ ] Live listening tested on a real Android phone with a speakerphone call.
-- [ ] Backend on HTTPS with `NODE_ENV=production` and correct `ALLOWED_ORIGIN`.
+- [ ] Backend on HTTPS with `NODE_ENV=production`, correct `ALLOWED_ORIGIN`, and `COOKIE_SAMESITE=None` for the cross-site setup.
+- [ ] `API_BASE_URL` in `index.html` set to the backend origin; register on one device, sign in on another to confirm cross-device accounts.
 - [ ] Persistent storage (disk or Postgres) — register, restart the service, log in again to confirm accounts survive.
 - [ ] No secrets committed (`.env` stays out of git).
