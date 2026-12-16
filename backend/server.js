@@ -8,6 +8,10 @@
  *   POST /api/auth/login      { email, password }
  *   POST /api/auth/logout
  *   GET  /api/auth/me
+ *   POST /api/auth/change-password   { currentPassword, newPassword } (auth)
+ *   POST /api/auth/delete-account    { password }                     (auth)
+ *   POST /api/auth/forgot-password   { email }
+ *   POST /api/auth/reset-password    { token, newPassword }
  *
  * Security design
  *   - Passwords: scrypt (N=16384, r=8, p=1) with a per-user 16-byte random salt.
@@ -15,8 +19,15 @@
  *     verification so login timing does not reveal whether an account exists.
  *   - Sessions: 32-byte random tokens. Only the SHA-256 hash of a token is
  *     stored, so a leaked data file does not leak usable session tokens.
- *   - Cookie: HttpOnly + SameSite=Lax (+ Secure in production). The API also
+ *   - Cookie: HttpOnly + SameSite (Lax by default; set COOKIE_SAMESITE=None
+ *     for a cross-site frontend such as GitHub Pages -> Render, which also
+ *     forces Secure) + Secure in production. The API also
  *     accepts `Authorization: Bearer <token>` for non-browser clients.
+ *   - Password reset: random single-use tokens valid for 30 minutes; only
+ *     the SHA-256 hash is stored, and the token is never returned by the
+ *     API. Delivery needs an email provider in production; for local
+ *     development only, RESET_TOKEN_DELIVERY=console logs the reset
+ *     link/token to the server console (ignored when NODE_ENV=production).
  *   - Abuse controls: per-IP rate limiting, and account lockout after
  *     MAX_FAILED_ATTEMPTS failed logins for LOCKOUT_MINUTES.
  *   - Hardening: strict input validation, 16 KB body cap, security headers,
@@ -46,18 +57,28 @@ const DATA_FILE = process.env.DATA_FILE
   : path.join(__dirname, 'data', 'users.json');
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || ''; // e.g. https://shreyanshyadavop.github.io
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
-const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true' || IS_PRODUCTION;
+const COOKIE_SAMESITE = ['Lax', 'Strict', 'None'].includes(process.env.COOKIE_SAMESITE)
+  ? process.env.COOKIE_SAMESITE
+  : 'Lax';
+// SameSite=None cookies are only accepted by browsers with Secure.
+const COOKIE_SECURE =
+  process.env.COOKIE_SECURE === 'true' || IS_PRODUCTION || COOKIE_SAMESITE === 'None';
 const SESSION_TTL_MS = Number(process.env.SESSION_TTL_HOURS || 24 * 7) * 60 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 const BODY_LIMIT_BYTES = 16 * 1024;
 const COOKIE_NAME = 'dgk_session';
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+// Dev-only reset delivery: log the token/link instead of emailing it.
+// Never honoured in production, where an email provider must deliver it.
+const RESET_TOKEN_DELIVERY = process.env.RESET_TOKEN_DELIVERY || '';
+const FRONTEND_URL = (process.env.FRONTEND_URL || '').replace(/\/+$/, '');
 
 const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const KEY_LENGTH = 64;
 
 // ------------------------------------------------------------------- store
-let store = { users: [], sessions: [] };
+let store = { users: [], sessions: [], resetTokens: [] };
 
 function loadStore() {
   try {
@@ -65,6 +86,7 @@ function loadStore() {
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.users) && Array.isArray(parsed.sessions)) {
       store = parsed;
+      if (!Array.isArray(store.resetTokens)) store.resetTokens = [];
     }
   } catch (err) {
     if (err.code !== 'ENOENT') {
@@ -84,6 +106,7 @@ function saveStore() {
 function pruneSessions() {
   const now = Date.now();
   store.sessions = store.sessions.filter((s) => s.expiresAt > now);
+  store.resetTokens = (store.resetTokens || []).filter((t) => t.expiresAt > now);
 }
 
 // -------------------------------------------------------------- primitives
@@ -139,7 +162,7 @@ function sessionCookie(token) {
   const parts = [
     `${COOKIE_NAME}=${encodeURIComponent(token)}`,
     'HttpOnly',
-    'SameSite=Lax',
+    `SameSite=${COOKIE_SAMESITE}`,
     'Path=/',
     `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
   ];
@@ -148,7 +171,7 @@ function sessionCookie(token) {
 }
 
 const clearCookie = () =>
-  `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${COOKIE_SECURE ? '; Secure' : ''}`;
+  `${COOKIE_NAME}=; HttpOnly; SameSite=${COOKIE_SAMESITE}; Path=/; Max-Age=0${COOKIE_SECURE ? '; Secure' : ''}`;
 
 const publicUser = (user) => ({ id: user.id, name: user.name, email: user.email, createdAt: user.createdAt });
 
@@ -191,6 +214,29 @@ function validateCredentials(body, { requireName }) {
   if (!EMAIL_RE.test(email) || email.length > 254) errors.push('A valid email address is required.');
   if (password.length < 8 || password.length > 128) errors.push('Password must be 8-128 characters.');
   return { errors, name, email, password };
+}
+
+function validNewPassword(password) {
+  return typeof password === 'string' && password.length >= 8 && password.length <= 128;
+}
+
+async function setPassword(user, newPassword) {
+  user.salt = crypto.randomBytes(16).toString('hex');
+  user.passwordHash = await hashPassword(newPassword, user.salt);
+  user.failedAttempts = 0;
+  user.lockedUntil = 0;
+}
+
+// Returns { found, user } for a signed-in request, or sends 401 and
+// returns null.
+function requireAuth(req, res, headers) {
+  const found = sessionFromRequest(req);
+  const user = found && store.users.find((u) => u.id === found.session.userId);
+  if (!found || !user) {
+    sendJson(res, 401, { error: 'Not signed in.' }, headers);
+    return null;
+  }
+  return { found, user };
 }
 
 // -------------------------------------------------------------------- http
@@ -325,6 +371,116 @@ function handleMe(req, res, headers) {
   return sendJson(res, 200, { user: publicUser(user) }, headers);
 }
 
+async function handleChangePassword(req, res, headers) {
+  const auth = requireAuth(req, res, headers);
+  if (!auth) return;
+  if (rateLimited(`change-password:${clientIp(req)}:${auth.user.id}`, 10, 15 * 60 * 1000)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again later.' }, headers);
+  }
+  const body = await readJsonBody(req);
+  const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+  const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+  if (!currentPassword || !validNewPassword(newPassword)) {
+    return sendJson(res, 400, { error: 'Current password and a new password of 8-128 characters are required.' }, headers);
+  }
+  if (newPassword === currentPassword) {
+    return sendJson(res, 400, { error: 'Choose a password different from your current one.' }, headers);
+  }
+  if (!(await verifyPassword(currentPassword, auth.user))) {
+    return sendJson(res, 401, { error: 'Current password is incorrect.' }, headers);
+  }
+  await setPassword(auth.user, newPassword);
+  // Keep this session; sign out every other device and kill reset tokens.
+  store.sessions = store.sessions.filter(
+    (s) => s.userId !== auth.user.id || s.tokenHash === auth.found.session.tokenHash
+  );
+  store.resetTokens = store.resetTokens.filter((t) => t.userId !== auth.user.id);
+  saveStore();
+  return sendJson(res, 200, { ok: true }, headers);
+}
+
+async function handleDeleteAccount(req, res, headers) {
+  const auth = requireAuth(req, res, headers);
+  if (!auth) return;
+  if (rateLimited(`delete-account:${clientIp(req)}:${auth.user.id}`, 10, 15 * 60 * 1000)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again later.' }, headers);
+  }
+  const body = await readJsonBody(req);
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (!password) return sendJson(res, 400, { error: 'Password is required.' }, headers);
+  if (!(await verifyPassword(password, auth.user))) {
+    return sendJson(res, 401, { error: 'Password is incorrect. Account was not deleted.' }, headers);
+  }
+  store.users = store.users.filter((u) => u.id !== auth.user.id);
+  store.sessions = store.sessions.filter((s) => s.userId !== auth.user.id);
+  store.resetTokens = store.resetTokens.filter((t) => t.userId !== auth.user.id);
+  saveStore();
+  return sendJson(res, 200, { ok: true }, { ...headers, 'Set-Cookie': clearCookie() });
+}
+
+const FORGOT_OK = {
+  ok: true,
+  message: 'If an account exists for that email, password reset instructions have been sent.',
+};
+
+async function handleForgotPassword(req, res, headers) {
+  const body = await readJsonBody(req);
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  if (rateLimited(`forgot-password:${clientIp(req)}:${email}`, 5, 60 * 60 * 1000)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again later.' }, headers);
+  }
+  // Always the same generic response, whether or not the account exists,
+  // so this endpoint cannot be used to enumerate registered emails.
+  const user = EMAIL_RE.test(email) ? store.users.find((u) => u.email === email) : null;
+  if (user) {
+    const token = crypto.randomBytes(32).toString('base64url');
+    // One live reset token per account; a new request kills the old one.
+    store.resetTokens = store.resetTokens.filter((t) => t.userId !== user.id);
+    store.resetTokens.push({
+      tokenHash: sha256(token),
+      userId: user.id,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + RESET_TOKEN_TTL_MS,
+    });
+    saveStore();
+    if (RESET_TOKEN_DELIVERY === 'console' && !IS_PRODUCTION) {
+      const link = FRONTEND_URL
+        ? `${FRONTEND_URL}/?resetToken=${encodeURIComponent(token)}`
+        : `(no FRONTEND_URL set) reset token: ${token}`;
+      console.log(`[dev only] Password reset for ${email}: ${link} (expires in 30 minutes)`);
+    }
+    // Production: deliver `token` via an email provider here. It is never
+    // returned in the API response.
+  }
+  return sendJson(res, 200, FORGOT_OK, headers);
+}
+
+async function handleResetPassword(req, res, headers) {
+  if (rateLimited(`reset-password:${clientIp(req)}`, 10, 15 * 60 * 1000)) {
+    return sendJson(res, 429, { error: 'Too many attempts. Try again later.' }, headers);
+  }
+  const body = await readJsonBody(req);
+  const token = typeof body.token === 'string' ? body.token.trim() : '';
+  const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+  if (!validNewPassword(newPassword)) {
+    return sendJson(res, 400, { error: 'A new password of 8-128 characters is required.' }, headers);
+  }
+  const tokenHash = token ? sha256(token) : '';
+  const record = token
+    ? store.resetTokens.find((t) => t.tokenHash === tokenHash && t.expiresAt > Date.now())
+    : null;
+  const user = record && store.users.find((u) => u.id === record.userId);
+  if (!record || !user) {
+    return sendJson(res, 400, { error: 'This reset link is invalid or has expired. Request a new one.' }, headers);
+  }
+  await setPassword(user, newPassword);
+  // Single-use token, and every existing session is signed out.
+  store.resetTokens = store.resetTokens.filter((t) => t.userId !== user.id);
+  store.sessions = store.sessions.filter((s) => s.userId !== user.id);
+  saveStore();
+  return sendJson(res, 200, { ok: true }, { ...headers, 'Set-Cookie': clearCookie() });
+}
+
 const server = http.createServer(async (req, res) => {
   const headers = securityHeaders(req);
   try {
@@ -345,6 +501,14 @@ const server = http.createServer(async (req, res) => {
         return handleLogout(req, res, headers);
       case 'GET /api/auth/me':
         return handleMe(req, res, headers);
+      case 'POST /api/auth/change-password':
+        return await handleChangePassword(req, res, headers);
+      case 'POST /api/auth/delete-account':
+        return await handleDeleteAccount(req, res, headers);
+      case 'POST /api/auth/forgot-password':
+        return await handleForgotPassword(req, res, headers);
+      case 'POST /api/auth/reset-password':
+        return await handleResetPassword(req, res, headers);
       default:
         return sendJson(res, 404, { error: 'Not found.' }, headers);
     }
