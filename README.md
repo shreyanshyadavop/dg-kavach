@@ -52,7 +52,7 @@ cp .env.example .env   # adjust values
 node server.js         # listens on PORT (default 3000)
 ```
 
-Endpoints: `GET /health`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
+Endpoints: `GET /health`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/change-password`, `POST /api/auth/delete-account`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`. Change-password keeps the current session and signs out other devices; delete-account removes the user and all sessions; password reset uses single-use tokens (only SHA-256 hashes stored, 30-minute expiry). The API never returns a reset token — production needs an email provider to deliver reset links (`?resetToken=...`); for local development only, `RESET_TOKEN_DELIVERY=console` logs the link/token to the server console (ignored in production).
 
 Deploy it free on a Node host such as Render using the included `render.yaml`, and set `ALLOWED_ORIGIN` to your frontend origin. Full steps, environment variables, and the HTTPS requirement are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -91,7 +91,7 @@ Detection is deliberately client-side: the server only handles accounts, never c
 
 ## Roadmap
 
-- Server password reset/change and account deletion endpoints (hidden in the UI for server accounts until they exist).
+- Email provider integration to deliver password-reset links in production (reset endpoints and UI are ready; local dev can log links via `RESET_TOKEN_DELIVERY=console`).
 - Postgres/Supabase storage adapter for the backend.
 - Installable PWA packaging (home-screen install, offline shell).
 - Native Android wrapper for deeper OS integration within platform rules.

@@ -277,6 +277,8 @@
   .pw-rules li.ok::before{content:"✓ "}
   .auth-error{display:none;background:var(--red-bg);border:1px solid var(--red);color:var(--ink);border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:.96rem}
   .auth-error.show{display:block}
+  .auth-success{display:none;background:var(--green-bg);border:1px solid var(--green);color:var(--ink);border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:.96rem}
+  .auth-success.show{display:block}
   .auth-submit{width:100%;background:var(--navy);color:#fff;border:none;border-radius:13px;padding:14px;font-size:1.08rem;font-weight:800}
   @media (prefers-color-scheme: dark){.auth-submit{background:var(--saffron);color:#1a1205}}
   .auth-submit:disabled{opacity:.55;cursor:not-allowed}
@@ -369,6 +371,7 @@
       </div>
 
       <div class="auth-error" id="authError" role="alert"></div>
+      <div class="auth-success" id="authSuccess" role="status"></div>
 
       <!-- Sign in -->
       <form id="signinForm" hidden novalidate>
@@ -444,6 +447,37 @@
         </div>
         <button class="auth-submit" type="submit" id="recoveryBtn">Reset Password</button>
         <button class="auth-link" type="button" id="backToSigninBtn">Back to sign in</button>
+      </form>
+
+      <!-- Forgot password (server account) -->
+      <form id="forgotForm" hidden novalidate>
+        <div class="field">
+          <label for="fpEmail">Email address</label>
+          <input id="fpEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
+          <p class="hint">We will send password reset instructions if an account exists for this email.</p>
+        </div>
+        <button class="auth-submit" type="submit" id="forgotSubmitBtn">Send Reset Instructions</button>
+        <button class="auth-link" type="button" id="backFromForgotBtn">Back to sign in</button>
+      </form>
+
+      <!-- Reset password from emailed link (server account) -->
+      <form id="resetForm" hidden novalidate>
+        <div class="field">
+          <label for="rpPass">New password</label>
+          <div class="pass-wrap">
+            <input id="rpPass" type="password" autocomplete="new-password" placeholder="10+ characters, mixed case, number, symbol">
+            <button type="button" class="show-pass" data-show="rpPass" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="rpPass2">Confirm new password</label>
+          <div class="pass-wrap">
+            <input id="rpPass2" type="password" autocomplete="new-password" placeholder="Type it again">
+            <button type="button" class="show-pass" data-show="rpPass2" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <button class="auth-submit" type="submit" id="resetSubmitBtn">Set New Password</button>
+        <button class="auth-link" type="button" id="backFromResetBtn">Back to sign in</button>
       </form>
 
       <!-- Recovery code issued -->
@@ -795,7 +829,7 @@
 
       <div class="sec-card danger-zone" id="deleteAccountCard">
         <h3>Delete account &amp; wipe data</h3>
-        <p>Removes your account, password hash, recovery code and all transcripts from this device immediately. This cannot be undone.</p>
+        <p id="deleteCardText">Removes your account, password hash, recovery code and all transcripts from this device immediately. This cannot be undone.</p>
         <button class="btn-danger" type="button" id="deleteAccountBtn">Delete Account</button>
       </div>
     </div>
@@ -832,7 +866,7 @@
 <div id="modalBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <h2 id="modalTitle">Delete your account?</h2>
-    <p>Your account and all transcripts on this device will be wiped immediately. Enter your password to confirm.</p>
+    <p id="modalText">Your account and all transcripts on this device will be wiped immediately. Enter your password to confirm.</p>
     <div class="field">
       <label for="deletePass">Password</label>
       <input id="deletePass" type="password" autocomplete="current-password">
@@ -1331,6 +1365,13 @@
   function showError(msg){
     errorBox.textContent = msg || "";
     errorBox.classList.toggle("show", !!msg);
+    if(msg) showSuccess("");
+  }
+  function showSuccess(msg){
+    var box = $("authSuccess");
+    box.textContent = msg || "";
+    box.classList.toggle("show", !!msg);
+    if(msg){ errorBox.textContent = ""; errorBox.classList.remove("show"); }
   }
 
   /* ---------- Backend auth API (server mode) ---------- */
@@ -1375,12 +1416,11 @@
       $("siId").placeholder = "you@example.com";
       $("suId").placeholder = "you@example.com";
       $("suIdHint").textContent = "This email is your server account sign-in on every device.";
-      $("forgotBtn").hidden = true; // no server password-reset endpoint yet
+      $("forgotBtn").textContent = "Forgot password?";
       $("hashProtectionTitle").textContent = "Salted scrypt password hashing";
       $("hashProtection").textContent = "passwords are hashed on the server; sessions use an HttpOnly cookie and only token hashes are stored.";
-      // No backend endpoints for these yet — hide rather than pretend.
-      $("changePassCard").hidden = true;
-      $("deleteAccountCard").hidden = true;
+      $("deleteCardText").textContent = "Permanently deletes your server account and signs out every device. Transcripts on this device are also wiped. This cannot be undone.";
+      $("modalText").textContent = "Your server account will be permanently deleted, every device signed out, and transcripts on this device wiped. Enter your password to confirm.";
     } else {
       $("authModeNote").textContent = "On-device account (this browser only): your account is kept in this device's memory for this session only — closing the page removes it. Your password is never stored as plain text and never sent anywhere.";
     }
@@ -1471,23 +1511,84 @@
   }
 
   /* ---------- Gate views ---------- */
-  var views = { signin:$("signinForm"), signup:$("signupForm"), recovery:$("recoveryForm"), issued:$("recoveryIssued") };
+  var views = { signin:$("signinForm"), signup:$("signupForm"), recovery:$("recoveryForm"), forgot:$("forgotForm"), reset:$("resetForm"), issued:$("recoveryIssued") };
   function showView(name){
     Object.keys(views).forEach(function(k){ views[k].hidden = k !== name; });
-    $("tabSignin").setAttribute("aria-selected", name === "signin" || name === "recovery" ? "true" : "false");
+    $("tabSignin").setAttribute("aria-selected", name === "signup" ? "false" : "true");
     $("tabSignup").setAttribute("aria-selected", name === "signup" ? "true" : "false");
     showError("");
+    showSuccess("");
     if(name === "signin") $("authSub").textContent = account
       ? "Welcome back, " + account.name.split(" ")[0] + ". Sign in to unlock DG Kavach."
       : "Sign in to unlock DG Kavach. New here? Create your account first.";
     if(name === "signup") $("authSub").textContent = "Create your account to unlock live detection. It takes less than a minute.";
     if(name === "recovery") $("authSub").textContent = "Reset your password with the recovery code from account creation.";
+    if(name === "forgot") $("authSub").textContent = "Enter your account email and we will send password reset instructions.";
+    if(name === "reset") $("authSub").textContent = "Choose a new password for your server account. The reset link works once and expires in 30 minutes.";
     if(name === "issued") $("authSub").textContent = "One last security step before you enter.";
   }
   $("tabSignin").addEventListener("click", function(){ showView("signin"); $("siId").focus(); });
   $("tabSignup").addEventListener("click", function(){ showView("signup"); $("suName").focus(); });
-  $("forgotBtn").addEventListener("click", function(){ showView("recovery"); $("recId").focus(); });
+  $("forgotBtn").addEventListener("click", function(){
+    if(SERVER_MODE){
+      showView("forgot");
+      var prefill = validEmail($("siId").value);
+      if(prefill) $("fpEmail").value = prefill;
+      $("fpEmail").focus();
+    } else {
+      showView("recovery"); $("recId").focus();
+    }
+  });
   $("backToSigninBtn").addEventListener("click", function(){ showView("signin"); });
+  $("backFromForgotBtn").addEventListener("click", function(){ showView("signin"); $("siPass").focus(); });
+  $("backFromResetBtn").addEventListener("click", function(){ showView("signin"); $("siPass").focus(); });
+
+  /* ---------- Forgot / reset password (server account) ---------- */
+  var resetToken = null;
+  $("forgotForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(!SERVER_MODE) return;
+    var email = validEmail($("fpEmail").value);
+    if(!email){ showError("Enter a valid email address."); $("fpEmail").focus(); return; }
+    var btn = $("forgotSubmitBtn");
+    setBusy(btn, true, "Sending…");
+    apiRequest("/api/auth/forgot-password", { email: email }).then(function(){
+      setBusy(btn, false, "Send Reset Instructions");
+      logActivity("Password reset requested");
+      showView("signin");
+      $("siId").value = email;
+      // Generic on purpose: never reveal whether the account exists.
+      showSuccess("If an account exists for that email, password reset instructions have been sent. Check your inbox and open the reset link within 30 minutes.");
+      $("siPass").focus();
+    }).catch(function(err){
+      setBusy(btn, false, "Send Reset Instructions");
+      showError(err.message);
+    });
+  });
+  $("resetForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(!SERVER_MODE) return;
+    var pass = $("rpPass").value;
+    if(!resetToken){ showError("This reset link is invalid or has expired. Request a new one from Forgot password."); return; }
+    if(!passwordOk(pass)){ showError(PW_MSG); $("rpPass").focus(); return; }
+    if(pass !== $("rpPass2").value){ showError("Passwords do not match. Type the same password in both boxes."); $("rpPass2").focus(); return; }
+    var btn = $("resetSubmitBtn");
+    setBusy(btn, true, "Setting new password…");
+    apiRequest("/api/auth/reset-password", { token: resetToken, newPassword: pass }).then(function(){
+      setBusy(btn, false, "Set New Password");
+      resetToken = null;
+      $("rpPass").value = ""; $("rpPass2").value = "";
+      // Strip the used token from the address bar / history.
+      try { history.replaceState(null, "", location.pathname + location.hash); } catch(e){}
+      logActivity("Password reset via emailed link");
+      showView("signin");
+      showSuccess("Password reset. Sign in with your new password — all other sessions have been signed out.");
+      $("siPass").focus();
+    }).catch(function(err){
+      setBusy(btn, false, "Set New Password");
+      showError(err.message);
+    });
+  });
 
   /* Show / hide password + Caps Lock warning */
   document.querySelectorAll("[data-show]").forEach(function(btn){
@@ -1573,7 +1674,7 @@
     }
     if(SERVER_MODE && sessionActive) endServerSession();
     sessionActive = false;
-    ["siPass","suPass","suPass2","recPass","cpCurrent","cpNew","cpNew2"].forEach(function(id){ $(id).value = ""; });
+    ["siPass","suPass","suPass2","recPass","rpPass","rpPass2","cpCurrent","cpNew","cpNew2"].forEach(function(id){ $(id).value = ""; });
     gate.hidden = false;
     document.body.classList.add("locked");
     setAppInert(true);
@@ -1831,14 +1932,28 @@
 
   $("changePassForm").addEventListener("submit", function(ev){
     ev.preventDefault();
-    if(SERVER_MODE){ showToast("Password change is not available for server accounts yet."); return; }
     if(!account || !sessionActive) return;
-    if(!cryptoReady()) return;
     var current = $("cpCurrent").value, next = $("cpNew").value;
     if(!passwordOk(next)){ showToast(PW_MSG); $("cpNew").focus(); return; }
     if(next !== $("cpNew2").value){ showToast("New passwords do not match."); $("cpNew2").focus(); return; }
     if(next === current){ showToast("Choose a password different from your current one."); return; }
     var btn = $("changePassBtn");
+    if(SERVER_MODE){
+      setBusy(btn, true, "Updating…");
+      apiRequest("/api/auth/change-password", { currentPassword: current, newPassword: next }).then(function(){
+        setBusy(btn, false, "Update Password");
+        $("cpCurrent").value = ""; $("cpNew").value = ""; $("cpNew2").value = "";
+        logActivity("Password changed (server account; other devices signed out)");
+        showToast("Password updated. Other devices have been signed out.");
+      }).catch(function(err){
+        setBusy(btn, false, "Update Password");
+        logActivity("Failed password change");
+        showToast(err.message);
+        if(err.status === 401) $("cpCurrent").focus();
+      });
+      return;
+    }
+    if(!cryptoReady()) return;
     setBusy(btn, true, "Updating…");
     derive(current, account.passSalt).then(function(hash){
       if(!safeEqual(hash, account.passHash)){
@@ -1864,7 +1979,6 @@
   /* Delete account (password-confirmed modal) */
   var modal = $("modalBack");
   $("deleteAccountBtn").addEventListener("click", function(){
-    if(SERVER_MODE){ showToast("Account deletion is not available for server accounts yet."); return; }
     $("deletePass").value = "";
     $("deleteError").classList.remove("show");
     modal.hidden = false;
@@ -1875,10 +1989,39 @@
   document.addEventListener("keydown", function(ev){
     if(ev.key === "Escape" && !modal.hidden) modal.hidden = true;
   });
+  function finishAccountDeletion(msg){
+    modal.hidden = true;
+    $("deletePass").value = "";
+    wipeTranscripts();
+    account = null;
+    activity = [];
+    $("activityList").innerHTML = '<li class="none">No activity yet.</li>';
+    $("accountBar").hidden = true;
+    sessionActive = false;
+    gate.hidden = false;
+    document.body.classList.add("locked");
+    setAppInert(true);
+    showView("signup");
+    showToast(msg);
+    $("suName").focus();
+  }
   $("confirmDeleteBtn").addEventListener("click", function(){
     if(!account) return;
     var btn = this;
     setBusy(btn, true, "Verifying…");
+    if(SERVER_MODE){
+      apiRequest("/api/auth/delete-account", { password: $("deletePass").value }).then(function(){
+        setBusy(btn, false, "Yes, delete everything");
+        finishAccountDeletion("Server account deleted and data wiped from this device.");
+      }).catch(function(err){
+        setBusy(btn, false, "Yes, delete everything");
+        var errBox = $("deleteError");
+        errBox.textContent = err.message;
+        errBox.classList.add("show");
+        logActivity("Failed account deletion");
+      });
+      return;
+    }
     derive($("deletePass").value, account.passSalt).then(function(hash){
       setBusy(btn, false, "Yes, delete everything");
       if(!safeEqual(hash, account.passHash)){
@@ -1887,19 +2030,7 @@
         err.classList.add("show");
         return;
       }
-      modal.hidden = true;
-      wipeTranscripts();
-      account = null;
-      activity = [];
-      $("activityList").innerHTML = '<li class="none">No activity yet.</li>';
-      $("accountBar").hidden = true;
-      sessionActive = false;
-      gate.hidden = false;
-      document.body.classList.add("locked");
-      setAppInert(true);
-      showView("signup");
-      showToast("Account and data wiped from this device.");
-      $("suName").focus();
+      finishAccountDeletion("Account and data wiped from this device.");
     }).catch(function(){ setBusy(btn, false, "Yes, delete everything"); });
   });
 
@@ -1919,7 +2050,13 @@
   /* Initial locked state */
   setAppInert(true);
   applyAccountModeCopy();
-  if(SERVER_MODE){
+  var resetParam = null;
+  try { resetParam = new URLSearchParams(location.search).get("resetToken"); } catch(e){}
+  if(SERVER_MODE && resetParam){
+    resetToken = resetParam;
+    showView("reset");
+    $("rpPass").focus();
+  } else if(SERVER_MODE){
     showView("signin");
     $("authSub").textContent = "Checking your server session…";
     setBusy($("signinBtn"), true, "Checking session…");
