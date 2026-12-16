@@ -22,3 +22,7 @@ services:
       # Set this to your frontend origin, e.g. https://<username>.github.io
       - key: ALLOWED_ORIGIN
         sync: false
+      # Frontend (github.io) and API (onrender.com) are cross-site, so the
+      # session cookie needs SameSite=None (Secure is forced with it).
+      - key: COOKIE_SAMESITE
+        value: "None"

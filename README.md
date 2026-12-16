@@ -11,7 +11,7 @@ DG Kavach listens to a suspicious call (on speakerphone, with your permission), 
 - **Hindi / Hinglish / English** — the interface is in English, but detection understands callers speaking Hindi, Hinglish, or English.
 - **Transcript checker** — paste or type what a caller said and get a risk score, the detected stage, and the signals that were caught.
 - **Emergency guidance** — clear next steps and official channels (1930, 112, cybercrime.gov.in) when risk is high.
-- **User authentication** — account creation and sign-in with lockout after repeated failed attempts, auto-lock, and a security activity log.
+- **User authentication** — account creation and sign-in with lockout after repeated failed attempts, auto-lock, and a security activity log. With the backend connected, accounts are server accounts that persist across devices; without it, the account is on-device only (this browser, this session) and is labelled as such.
 - **Privacy first** — detection is fully on-device. No call content leaves the phone.
 
 ## Honest limitation: Android call audio
@@ -44,7 +44,7 @@ Because detection runs on the user's device, this free static deployment works f
 
 ### Backend (real user accounts)
 
-The frontend's built-in sign-in is **session-only** (it cannot persist accounts in a static page). For real accounts that survive page closes and work across devices, run the included auth API:
+By default `API_BASE_URL` in `index.html` is empty, so sign-in is an **on-device, session-only** account. For real accounts that survive page closes and work across devices, run the included auth API and point the frontend at it (next section):
 
 ```bash
 cd backend
@@ -55,6 +55,14 @@ node server.js         # listens on PORT (default 3000)
 Endpoints: `GET /health`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
 
 Deploy it free on a Node host such as Render using the included `render.yaml`, and set `ALLOWED_ORIGIN` to your frontend origin. Full steps, environment variables, and the HTTPS requirement are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+### Connect the frontend to the backend
+
+1. Deploy the backend (above) and note its origin, e.g. `https://dg-kavach-auth.onrender.com`.
+2. In `index.html`, set `API_BASE_URL` (marked **DEPLOYMENT CONFIG** near the top of the auth script) to that origin, with no trailing slash, and push. The GitHub Pages workflow republishes the frontend.
+3. On the backend, set `ALLOWED_ORIGIN` to the exact frontend origin, e.g. `https://<username>.github.io`, and `COOKIE_SAMESITE=None` (already set in `render.yaml`, because Pages → Render is cross-site).
+
+The frontend then registers/signs in against the API with `credentials: 'include'`, restores the session on load via `GET /api/auth/me`, and ends the server session on sign-out and auto-lock. If the backend is unreachable it shows an error — it never silently falls back to an on-device account. Leave `API_BASE_URL` empty to keep the on-device-only mode.
 
 ## Architecture
 
@@ -76,14 +84,14 @@ Detection is deliberately client-side: the server only handles accounts, never c
 ## Security notes
 
 - Passwords are hashed with **scrypt** and a per-user random salt; verification is timing-safe, and unknown emails cost the same work as known ones (no account enumeration via timing).
-- Session tokens are random 32-byte values; only their **SHA-256 hashes** are stored. Cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` in production.
+- Session tokens are random 32-byte values; only their **SHA-256 hashes** are stored. Cookies are `HttpOnly` and `Secure` in production; `SameSite` is `Lax` by default and `None` for the cross-site GitHub Pages → Render setup (`COOKIE_SAMESITE`, forces `Secure`).
 - Login is rate-limited per IP/email and accounts lock after 5 failed attempts.
 - CORS is restricted to a single configured origin (`ALLOWED_ORIGIN`); security headers are set on every response.
 - The JSON file store is for development and small single-instance deployments. For production at scale, move storage to Postgres (e.g. Supabase) — see [SECURITY.md](SECURITY.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Roadmap
 
-- Connect the frontend sign-in to the backend auth API (replace session-only auth).
+- Server password reset/change and account deletion endpoints (hidden in the UI for server accounts until they exist).
 - Postgres/Supabase storage adapter for the backend.
 - Installable PWA packaging (home-screen install, offline shell).
 - Native Android wrapper for deeper OS integration within platform rules.

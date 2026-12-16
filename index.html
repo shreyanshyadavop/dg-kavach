@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="icon" href="data:,">
 <title>DG Kavach — Live Scam Call Detection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -346,12 +346,12 @@
         <path d="M33 55 L44 66 L65 42" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <h1>DG <span class="accent">Kavach</span></h1>
-      <p>Sign in to your protected account. Live scam-call detection stays on this device — your calls, transcripts and password never leave your phone.</p>
+      <p id="authBrandIntro">Sign in to your protected account. Live scam-call detection stays on this device — your calls, transcripts and password never leave your phone.</p>
       <ul class="auth-points">
-        <li><span class="tick" aria-hidden="true">✓</span><div><b>Hashed password</b><br>Your password is stored only as a salted PBKDF2 hash — never as plain text.</div></li>
+        <li><span class="tick" aria-hidden="true">✓</span><div><b>Hashed password</b><br><span id="hashPoint">Your password is stored only as a salted PBKDF2 hash — never as plain text.</span></div></li>
         <li><span class="tick" aria-hidden="true">✓</span><div><b>Brute-force protection</b><br>Repeated wrong passwords trigger an automatic lockout.</div></li>
         <li><span class="tick" aria-hidden="true">✓</span><div><b>Auto-lock session</b><br>The app locks itself after 10 minutes without activity.</div></li>
-        <li><span class="tick" aria-hidden="true">✓</span><div><b>On-device only</b><br>No server, no tracking, no recording. Detection runs inside your phone.</div></li>
+        <li><span class="tick" aria-hidden="true">✓</span><div><b id="devicePointTitle">On-device only</b><br><span id="devicePoint">No server, no tracking, no recording. Detection runs inside your phone.</span></div></li>
       </ul>
       <div class="auth-emg">
         <b>Scam call happening right now?</b>
@@ -373,7 +373,7 @@
       <!-- Sign in -->
       <form id="signinForm" hidden novalidate>
         <div class="field">
-          <label for="siId">Email or mobile number</label>
+          <label for="siId" id="siIdLabel">Email or mobile number</label>
           <input id="siId" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com or 98765 43210">
         </div>
         <div class="field">
@@ -395,9 +395,9 @@
           <input id="suName" name="name" type="text" autocomplete="name" placeholder="Your name" maxlength="60">
         </div>
         <div class="field">
-          <label for="suId">Email or mobile number</label>
+          <label for="suId" id="suIdLabel">Email or mobile number</label>
           <input id="suId" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com or 98765 43210">
-          <p class="hint">Used only to identify your account on this device.</p>
+          <p class="hint" id="suIdHint">Used only to identify your account on this device.</p>
         </div>
         <div class="field">
           <label for="suPass">Create password</label>
@@ -457,7 +457,7 @@
         </div>
       </div>
 
-      <p class="auth-note">Your account is kept in this device's memory for this session only — closing the page removes it. Your password is never stored as plain text and never sent anywhere.</p>
+      <p class="auth-note" id="authModeNote">Your account is kept in this device's memory for this session only — closing the page removes it. Your password is never stored as plain text and never sent anywhere.</p>
     </div>
   </div>
 </div>
@@ -752,7 +752,7 @@
         <p>Industry-standard safeguards, applied on-device:</p>
         <ul class="protect-list">
           <li><span class="tick" aria-hidden="true">✓</span><div><b>Authenticated access</b> — <span>the app stays locked until you sign in.</span></div></li>
-          <li><span class="tick" aria-hidden="true">✓</span><div><b>Salted PBKDF2 password hashing</b> — <span>210,000 rounds of SHA-256; your password is never stored or sent as plain text.</span></div></li>
+          <li><span class="tick" aria-hidden="true">✓</span><div><b id="hashProtectionTitle">Salted PBKDF2 password hashing</b> — <span id="hashProtection">210,000 rounds of SHA-256; your password is never stored or sent as plain text.</span></div></li>
           <li><span class="tick" aria-hidden="true">✓</span><div><b>Brute-force lockout</b> — <span>5 wrong passwords lock sign-in, with a growing wait each time.</span></div></li>
           <li><span class="tick" aria-hidden="true">✓</span><div><b>Auto-lock session</b> — <span>locks after 10 minutes idle; never while live listening is protecting a call.</span></div></li>
           <li><span class="tick" aria-hidden="true">✓</span><div><b>Privacy shield</b> — <span>the screen blurs the moment you switch away from the app.</span></div></li>
@@ -773,7 +773,7 @@
         </div>
       </div>
 
-      <div class="sec-card">
+      <div class="sec-card" id="changePassCard">
         <h3>Change password</h3>
         <p>Choose a strong, unique password you do not use anywhere else.</p>
         <form id="changePassForm" novalidate>
@@ -793,7 +793,7 @@
         </form>
       </div>
 
-      <div class="sec-card danger-zone">
+      <div class="sec-card danger-zone" id="deleteAccountCard">
         <h3>Delete account &amp; wipe data</h3>
         <p>Removes your account, password hash, recovery code and all transcripts from this device immediately. This cannot be undone.</p>
         <button class="btn-danger" type="button" id="deleteAccountBtn">Delete Account</button>
@@ -1288,10 +1288,24 @@
 (function(){
   "use strict";
 
-  /* ===== DG Kavach authentication & session security (on-device) =====
-     Account + hashes live in memory for this session only. Passwords are
-     never stored or transmitted as plain text: PBKDF2-HMAC-SHA-256,
-     210,000 iterations, random 128-bit salt per secret. */
+  /* ===== DG Kavach authentication & session security =====
+     Two modes:
+       1. Server account (API_BASE_URL set): register / sign in / sign out /
+          session restore go to the backend auth API over HTTPS with an
+          HttpOnly session cookie, so the account persists across devices.
+          Passwords are hashed server-side with scrypt.
+       2. On-device account (API_BASE_URL empty): the original session-only
+          account. Hashes live in memory for this browser session only
+          (PBKDF2-HMAC-SHA-256, 210,000 iterations, random 128-bit salt).
+     Scam detection itself always runs on-device in both modes. */
+
+  /* ===== DEPLOYMENT CONFIG =====
+     Set API_BASE_URL to your deployed backend origin, with no trailing
+     slash, e.g. "https://dg-kavach-auth.onrender.com".
+     Leave it empty ("") for on-device-only mode (this browser only). */
+  var API_BASE_URL = "";
+  var SERVER_MODE = API_BASE_URL.trim() !== "";
+  var API_BASE = API_BASE_URL.trim().replace(/\/+$/, "");
   var PBKDF2_ROUNDS = 210000;
   var IDLE_LOCK_MS = 10 * 60 * 1000;
   var MAX_FAILS = 5;
@@ -1302,6 +1316,7 @@
   var idleWarned = false;
   var fails = 0, lockoutLevel = 0, lockUntil = 0, lockTick = null;
   var pendingEnter = false;  // recovery-code screen -> enter app on continue
+  var serverLogoutPending = null; // in-flight server logout, awaited before next sign-in
   var toastTimer = null;
 
   function $(id){ return document.getElementById(id); }
@@ -1316,6 +1331,59 @@
   function showError(msg){
     errorBox.textContent = msg || "";
     errorBox.classList.toggle("show", !!msg);
+  }
+
+  /* ---------- Backend auth API (server mode) ---------- */
+  function apiRequest(path, body){
+    var opts = { method: body === undefined ? "GET" : "POST", credentials: "include", headers: {} };
+    if(body !== undefined){
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(API_BASE + path, opts).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(data){
+        if(!res.ok){
+          var err = new Error(data && data.error ? data.error : "The server returned an error (" + res.status + "). Please try again.");
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      });
+    }, function(){
+      var err = new Error("Could not reach the DG Kavach server. Check your connection and try again — server accounts cannot be used offline, and no on-device account was used instead.");
+      err.status = 0;
+      throw err;
+    });
+  }
+  function adoptServerUser(user){
+    account = { name: user.name, id: user.email, email: user.email, server: true };
+    fails = 0; lockoutLevel = 0; lockUntil = 0;
+  }
+  function validEmail(v){
+    var email = v.trim().toLowerCase();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : null;
+  }
+  function applyAccountModeCopy(){
+    if(SERVER_MODE){
+      $("authBrandIntro").textContent = "Sign in to your server account. Live scam-call detection stays on this device — your calls and transcripts never leave your phone.";
+      $("hashPoint").textContent = "Your password is sent over HTTPS and stored on the server only as a salted scrypt hash — never as plain text.";
+      $("devicePointTitle").textContent = "Detection on-device";
+      $("devicePoint").textContent = "Only your account sign-in uses the server. No tracking, no recording — detection runs inside your phone.";
+      $("authModeNote").textContent = "Server account: your account is stored on the DG Kavach server and works across devices. Detection still runs entirely on this device.";
+      $("siIdLabel").textContent = "Email address";
+      $("suIdLabel").textContent = "Email address";
+      $("siId").placeholder = "you@example.com";
+      $("suId").placeholder = "you@example.com";
+      $("suIdHint").textContent = "This email is your server account sign-in on every device.";
+      $("forgotBtn").hidden = true; // no server password-reset endpoint yet
+      $("hashProtectionTitle").textContent = "Salted scrypt password hashing";
+      $("hashProtection").textContent = "passwords are hashed on the server; sessions use an HttpOnly cookie and only token hashes are stored.";
+      // No backend endpoints for these yet — hide rather than pretend.
+      $("changePassCard").hidden = true;
+      $("deleteAccountCard").hidden = true;
+    } else {
+      $("authModeNote").textContent = "On-device account (this browser only): your account is kept in this device's memory for this session only — closing the page removes it. Your password is never stored as plain text and never sent anywhere.";
+    }
   }
 
   /* ---------- Crypto helpers ---------- */
@@ -1489,31 +1557,69 @@
     var s = $("liveStatus");
     return !!(s && s.classList.contains("on"));
   }
+  function endServerSession(){
+    if(!SERVER_MODE) return;
+    serverLogoutPending = apiRequest("/api/auth/logout", {}).then(function(){
+      serverLogoutPending = null;
+    }, function(){
+      serverLogoutPending = null;
+      showError("Could not reach the server to end your session. You are locked on this device, but the server session may still be active — sign in and sign out again when you are back online.");
+    });
+  }
   function lockApp(reason){
     if(isListening()){
       showToast("Live listening is protecting a call right now — stop listening before locking.");
       return false;
     }
+    if(SERVER_MODE && sessionActive) endServerSession();
     sessionActive = false;
     ["siPass","suPass","suPass2","recPass","cpCurrent","cpNew","cpNew2"].forEach(function(id){ $(id).value = ""; });
     gate.hidden = false;
     document.body.classList.add("locked");
     setAppInert(true);
-    showView(account ? "signin" : "signup");
+    showView(account || SERVER_MODE ? "signin" : "signup");
     if(account) $("siId").value = account.id;
     logActivity(reason || "App locked");
-    setTimeout(function(){ (account ? $("siPass") : $("suName")).focus(); }, 60);
+    setTimeout(function(){ (account || SERVER_MODE ? $("siPass") : $("suName")).focus(); }, 60);
     return true;
   }
   $("lockBtn").addEventListener("click", function(){ if(lockApp("App locked manually")) showToast("DG Kavach is locked. Sign in to continue."); });
   $("lockBtn2").addEventListener("click", function(){ if(lockApp("App locked manually")) showToast("DG Kavach is locked. Sign in to continue."); });
   $("signOutBtn").addEventListener("click", function(){
-    if(lockApp("Signed out")) showToast("Signed out. Your account stays ready on this device for this session.");
+    if(lockApp("Signed out")) showToast(SERVER_MODE
+      ? "Signed out. Your server session has been ended."
+      : "Signed out. Your account stays ready on this device for this session.");
   });
 
   /* ---------- Create account ---------- */
   $("signupForm").addEventListener("submit", function(ev){
     ev.preventDefault();
+    if(SERVER_MODE){
+      var sName = $("suName").value.trim();
+      var sEmail = validEmail($("suId").value);
+      var sPass = $("suPass").value;
+      if(sName.length < 2){ showError("Please enter your full name."); $("suName").focus(); return; }
+      if(!sEmail){ showError("Enter a valid email address. Server accounts sign in with email."); $("suId").focus(); return; }
+      if(!passwordOk(sPass)){ showError(PW_MSG); $("suPass").focus(); return; }
+      if(sPass !== $("suPass2").value){ showError("Passwords do not match. Type the same password in both boxes."); $("suPass2").focus(); return; }
+      var sBtn = $("signupBtn");
+      setBusy(sBtn, true, "Creating your server account…");
+      Promise.resolve(serverLogoutPending).then(function(){
+        return apiRequest("/api/auth/register", { name: sName, email: sEmail, password: sPass });
+      }).then(function(data){
+        setBusy(sBtn, false, "Create Account & Enter");
+        $("suPass").value = ""; $("suPass2").value = "";
+        adoptServerUser(data.user);
+        logActivity("Server account created");
+        enterApp("Server account created and signed in");
+      }).catch(function(err){
+        setBusy(sBtn, false, "Create Account & Enter");
+        logActivity("Failed server account creation");
+        showError(err.message);
+        if(err.status === 409){ $("siId").value = sEmail; }
+      });
+      return;
+    }
     if(!cryptoReady()) return;
     var name = $("suName").value.trim();
     var id = validId($("suId").value);
@@ -1567,8 +1673,39 @@
   }
   $("signinForm").addEventListener("submit", function(ev){
     ev.preventDefault();
-    if(!cryptoReady()) return;
     if(Date.now() < lockUntil) return;
+    if(SERVER_MODE){
+      var sEmail2 = validEmail($("siId").value);
+      var sPass2 = $("siPass").value;
+      if(!sEmail2 || !sPass2){ showError("Enter your email address and password."); return; }
+      var sBtn2 = $("signinBtn");
+      setBusy(sBtn2, true, "Verifying with server…");
+      Promise.resolve(serverLogoutPending).then(function(){
+        return apiRequest("/api/auth/login", { email: sEmail2, password: sPass2 });
+      }).then(function(data){
+        setBusy(sBtn2, false, "Sign In Securely");
+        $("siPass").value = "";
+        adoptServerUser(data.user);
+        enterApp("Signed in (server account)");
+      }).catch(function(err){
+        setBusy(sBtn2, false, "Sign In Securely");
+        $("siPass").value = "";
+        if(err.status === 401){
+          // Backend also locks the account after 5 failures; this local
+          // counter mirrors the on-device lockout behaviour in the UI.
+          fails++;
+          logActivity("Failed sign-in attempt (" + fails + " of " + MAX_FAILS + ")");
+          if(fails >= MAX_FAILS){ startLockout(); $("siPass").focus(); return; }
+          showError(err.message + " " + (MAX_FAILS - fails) + " attempt" + (MAX_FAILS - fails === 1 ? "" : "s") + " left before lockout.");
+        } else {
+          logActivity("Server sign-in failed");
+          showError(err.message);
+        }
+        $("siPass").focus();
+      });
+      return;
+    }
+    if(!cryptoReady()) return;
     if(!account){
       showError("No account exists on this device yet. Create your account first — it takes less than a minute.");
       showView("signup");
@@ -1654,7 +1791,7 @@
     if(!account) return;
     var left = Math.max(0, IDLE_LOCK_MS - (Date.now() - lastActivity));
     var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
-    $("accountMeta").textContent = maskId(account.id) + " · Secure session · Auto-lock in " + m + ":" + (s < 10 ? "0" : "") + s;
+    $("accountMeta").textContent = maskId(account.id) + " · " + (SERVER_MODE ? "Server account" : "On-device account") + " · Auto-lock in " + m + ":" + (s < 10 ? "0" : "") + s;
   }
   ["pointerdown","keydown","touchstart"].forEach(function(type){
     document.addEventListener(type, function(){
@@ -1694,6 +1831,7 @@
 
   $("changePassForm").addEventListener("submit", function(ev){
     ev.preventDefault();
+    if(SERVER_MODE){ showToast("Password change is not available for server accounts yet."); return; }
     if(!account || !sessionActive) return;
     if(!cryptoReady()) return;
     var current = $("cpCurrent").value, next = $("cpNew").value;
@@ -1726,6 +1864,7 @@
   /* Delete account (password-confirmed modal) */
   var modal = $("modalBack");
   $("deleteAccountBtn").addEventListener("click", function(){
+    if(SERVER_MODE){ showToast("Account deletion is not available for server accounts yet."); return; }
     $("deletePass").value = "";
     $("deleteError").classList.remove("show");
     modal.hidden = false;
@@ -1779,7 +1918,28 @@
 
   /* Initial locked state */
   setAppInert(true);
-  showView("signup");
+  applyAccountModeCopy();
+  if(SERVER_MODE){
+    showView("signin");
+    $("authSub").textContent = "Checking your server session…";
+    setBusy($("signinBtn"), true, "Checking session…");
+    setBusy($("signupBtn"), true, "Checking session…");
+    apiRequest("/api/auth/me").then(function(data){
+      setBusy($("signinBtn"), false, "Sign In Securely");
+      setBusy($("signupBtn"), false, "Create Account & Enter");
+      adoptServerUser(data.user);
+      enterApp("Session restored (server account)");
+    }).catch(function(err){
+      setBusy($("signinBtn"), false, "Sign In Securely");
+      setBusy($("signupBtn"), false, "Create Account & Enter");
+      showView("signin");
+      // 401 simply means no live session. Anything else (offline, server
+      // down) is surfaced plainly — never a silent on-device fallback.
+      if(err.status !== 401) showError(err.message);
+    });
+  } else {
+    showView("signup");
+  }
 })();
 </script>
 </body>
